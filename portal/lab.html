@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Lab · Chartroom</title>
+<meta name="ta-api-base" content="/api">
+<link rel="stylesheet" href="styles.css">
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.0.9/dist/lightweight-charts.standalone.production.js" integrity="sha384-6/iv/tWhS2LqjhNmDWcisQfhsuS0IqxtaOo1ZnA8dzgpK1sYsn8Al1icSvt0qirp" crossorigin="anonymous"></script>
+<script type="module" src="src/lab.js"></script>
+</head>
+<body>
+<header id="shell"></header>
+
+<section class="page-intro">
+  <h1>Lab</h1>
+  <p>Test a strategy the way a sceptic would: on 10 years of data, judged only on stretches it never saw, with trading costs on every trade. Most ideas fail here. That is the point: the ones that survive are worth watching.</p>
+  <details class="howto"><summary>How the exam works</summary>
+    <ul>
+      <li><b>No peeking</b>: the strategy decides at a day's close and enters at the next day's open. Stops are set in ATR (typical daily range).</li>
+      <li><b>Walk-forward</b>: the best of 9 settings (hold 5/10/20 days × stop 1.5/2/3 ATR) is picked on 2 years, then tested on the next 6 months it never saw. Then everything rolls forward 6 months, through 2018, 2020, 2022 and 2025.</li>
+      <li><b>Costs</b>: charged on entry and exit, exactly as set below.</li>
+      <li><b>Four gates</b>, all required: a t-stat above a bar that rises with every version ever tried here; beating buy-and-hold over the same unseen stretches; a smaller worst drop than holding; and three robustness checks in plain code.</li>
+      <li>Every run is logged, pass or fail. Counting tries is how luck gets measured.</li>
+    </ul>
+  </details>
+</section>
+
+<section class="card">
+  <h2>Set up a test</h2>
+  <div class="form-grid lab-form">
+    <label>Strategy <select id="lab-strategy"></select></label>
+    <label>Tickers <select id="lab-basket"></select></label>
+    <label id="lab-custom-wrap" hidden>Your tickers (comma separated) <input id="lab-custom" placeholder="e.g. AAPL, MSFT, JPM" spellcheck="false"></label>
+    <label>Costs per side (basis points) <input id="lab-cost" type="number" min="0" step="1" value="10"></label>
+  </div>
+  <p id="lab-sentence" class="lab-sentence"></p>
+  <fieldset class="moods"><legend>Only trade in these moods</legend><div id="lab-moods"></div></fieldset>
+  <p><button type="button" id="lab-run" class="primary">Run the exam</button> <span id="lab-versions" class="dim"></span></p>
+  <div id="lab-status"></div>
+</section>
+
+<section id="lab-result"></section>
+
+<section class="card">
+  <h2>Every test so far</h2>
+  <div id="lab-trials"><p class="dim">Loading…</p></div>
+</section>
+
+<footer id="foot" class="foot"></footer>
+</body>
+</html>

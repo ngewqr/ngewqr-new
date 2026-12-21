@@ -409,3 +409,22 @@ a.button:hover, button.primary:hover { filter: brightness(1.08); }
 .tab-panel .signals .k { display: inline-block; min-width: 150px; color: var(--muted-text); font-size: 12px; }
 label.inline { display: inline-flex; gap: 6px; align-items: center; margin-left: 8px; color: var(--text); }
 table.mini.stats { max-width: 900px; }
+
+/* Lab */
+.lab-form { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.lab-sentence { margin: 0 0 10px; padding: 8px 12px; background: var(--bg); border-left: 3px solid var(--accent); border-radius: 4px; font-size: 14px; }
+fieldset.moods { border: 0; padding: 0; margin: 0 0 10px; }
+fieldset.moods legend { font-size: 12px; color: var(--muted-text); margin-bottom: 6px; }
+fieldset.moods #lab-moods { display: flex; flex-wrap: wrap; gap: 6px; }
+fieldset.moods .chip { display: inline-flex; gap: 6px; align-items: center; padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); cursor: pointer; }
+.verdict { border-left: 4px solid var(--bear); }
+.verdict.pass { border-left-color: var(--bull); }
+.gates { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin: 10px 0 12px; }
+.gate { border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; background: var(--bg); }
+.gate b { display: block; font-size: 13px; margin-bottom: 3px; }
+.gate span { display: block; font-size: 12px; color: var(--muted-text); }
+.gate.pass b { color: var(--bull); }
+.gate.fail b { color: var(--bear); }
+.lab-equity { height: 280px; width: 100%; }
+.legend .swatch { display: inline-block; vertical-align: -1px; margin: 0 4px 0 10px; }
+.legend .swatch:first-child { margin-left: 0; }

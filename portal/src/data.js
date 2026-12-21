@@ -63,3 +63,20 @@ export function fetchOptions(symbol, date) {
   promise.catch(() => cache.delete(key));
   return promise;
 }
+
+/** Daily bars over a fixed range (Lab uses 10 years). Cached for the page's life. */
+export function fetchDaily(symbol, range = '10y') {
+  const key = `daily|${symbol}|${range}`;
+  const hit = cache.get(key);
+  if (hit) return hit.promise;
+  const url = `${API_BASE}/chart?symbol=${encodeURIComponent(symbol)}&range=${range}&interval=1d`;
+  const promise = fetch(url, { credentials: 'include' }).then(async (res) => {
+    let body = null;
+    try { body = await res.json(); } catch { /* non-JSON */ }
+    if (!res.ok || !body?.bars?.length) throw new Error(`${symbol}: ${res.status === 403 ? 'Not signed in (Access)' : body?.error || `HTTP ${res.status}`}`);
+    return body;
+  });
+  cache.set(key, { at: Date.now(), promise });
+  promise.catch(() => cache.delete(key));
+  return promise;
+}
