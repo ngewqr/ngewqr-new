@@ -7,3 +7,4 @@ import './vix.test.js';
 import './scan.test.js';
 import './stats-mood.test.js';
 import './backtest.test.js';
+import './journal.test.js';

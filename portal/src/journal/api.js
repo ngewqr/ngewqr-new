@@ -18,7 +18,10 @@ async function call(path, body) {
   return data;
 }
 
-export const loadTrades = () => call('/journal').then((d) => d.trades || []);
+const NUMERIC = ['qty', 'entry', 'stop', 'target', 'exit', 'stance'];
+const toNumbers = (t) => Object.fromEntries(Object.entries(t).map(([k, v]) => [k, NUMERIC.includes(k) && v !== null && v !== undefined ? Number(v) : v]));
+
+export const loadTrades = () => call('/journal').then((d) => (d.trades || []).map(toNumbers));
 export const openTrade = (t) => call('/journal', { action: 'open', trade: t }).then((d) => d.trade);
 export const closeTrade = (id, exit, exitReason) => call('/journal', { action: 'close', id, exit, exit_reason: exitReason }).then((d) => d.trade);
 export const deleteTrade = (id) => call('/journal', { action: 'delete', id });
