@@ -5,57 +5,42 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
 <title>Chartroom</title>
-<!-- Data API base; default is the same-origin /api Worker route. -->
 <meta name="ta-api-base" content="/api">
+<!-- Old chart links (?t=AAPL…) now live on chart.html -->
+<script>if (/[?&]t=/.test(location.search)) location.replace('chart.html' + location.search);</script>
 <link rel="stylesheet" href="styles.css">
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.0.9/dist/lightweight-charts.standalone.production.js" integrity="sha384-6/iv/tWhS2LqjhNmDWcisQfhsuS0IqxtaOo1ZnA8dzgpK1sYsn8Al1icSvt0qirp" crossorigin="anonymous"></script>
-<script type="module" src="src/app.js"></script>
+<script type="module" src="src/today.js"></script>
 </head>
 <body>
-<header class="top">
-  <a class="brand" href="./" aria-label="Chartroom home">Chartroom</a>
-  <nav class="views" aria-label="Views"><a href="./" aria-current="page">Chart</a><a href="scan.html">Scanner</a></nav>
-  <form id="ticker-form" class="ticker" autocomplete="off">
-    <label for="ticker" class="vh">Ticker</label>
-    <input id="ticker" name="ticker" spellcheck="false" maxlength="15" placeholder="Ticker">
-    <button type="submit">Go</button>
-  </form>
-  <nav id="tf-bar" class="tf" aria-label="Timeframe"></nav>
-  <div class="prefs">
-    <button type="button" id="palette-btn" aria-pressed="false" title="Colorblind-safe palette">CB palette</button>
-    <button type="button" id="theme-btn" title="Toggle dark/light">Theme</button>
-  </div>
-</header>
+<header id="shell"></header>
 
-<section id="market" class="market" aria-label="VIX"></section>
-
-<section class="bar">
-  <form id="cmp-form" class="cmp" autocomplete="off">
-    <label for="cmp-input">Compare</label>
-    <input id="cmp-input" spellcheck="false" placeholder="e.g. MSFT, NVDA">
-    <button type="submit">Add</button>
-  </form>
-  <div id="cmp-quick" class="cmp-quick"></div>
-  <div id="cmp-list" class="cmp-list"></div>
+<section class="page-intro">
+  <h1>Today <small id="today-date" class="dim"></small></h1>
 </section>
 
-<section id="ind-bar" class="bar ind" aria-label="Indicators"></section>
+<section class="today-grid">
+  <article class="card brief" id="brief" aria-label="The brief"><p class="dim">Reading the market…</p></article>
+  <article class="card" id="moods" aria-label="Market mood"></article>
+</section>
 
-<div id="status" class="status" role="status" hidden></div>
+<section id="market" class="market card" aria-label="VIX"></section>
 
-<main class="layout">
-  <div class="main-col">
-    <div id="quote" class="quote"></div>
-    <div class="chart-wrap">
-      <div id="chart" class="chart"></div>
-      <div id="tooltip" class="tooltip" hidden></div>
-    </div>
-    <div id="cmp-table" class="cmp-table"></div>
-    <details id="opt-panel" class="opt-panel"><summary>Options</summary><div id="opt-body"></div></details>
+<section class="today-grid">
+  <article class="card" id="setups" aria-label="Worth a look"><h2>Worth a look</h2><div id="setups-status"></div></article>
+  <article class="card" id="journal-card" aria-label="Paper trades"><h2>Paper trades</h2><p class="dim">Loading…</p></article>
+</section>
+
+<section class="card guide" aria-label="Sections">
+  <h2>Where to go next</h2>
+  <div class="guide-grid">
+    <a href="chart.html"><b>Chart</b><span>One ticker in depth: the read, signals, stats, options, position size.</span></a>
+    <a href="scan.html"><b>Scanner</b><span>132 tickers checked every day; what stands out, and how past scans turned out.</span></a>
+    <a href="lab.html"><b>Lab</b><span>Test a strategy on 10 years of data it never saw, with costs. Most ideas fail here, by design.</span></a>
+    <a href="journal.html"><b>Journal</b><span>Paper trades with fixed-risk sizing, so you can practise before any real money.</span></a>
   </div>
-  <aside id="summary" class="summary" aria-label="Summary"></aside>
-</main>
+</section>
 
-<footer class="foot">Personal analysis only. Data from Yahoo Finance, may be delayed. Not investment advice.</footer>
+<footer id="foot" class="foot"></footer>
 </body>
 </html>

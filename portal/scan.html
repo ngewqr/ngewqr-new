@@ -7,17 +7,25 @@
 <title>Scanner · Chartroom</title>
 <meta name="ta-api-base" content="/api">
 <link rel="stylesheet" href="styles.css">
-<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.0.9/dist/lightweight-charts.standalone.production.js" integrity="sha384-6/iv/tWhS2LqjhNmDWcisQfhsuS0IqxtaOo1ZnA8dzgpK1sYsn8Al1icSvt0qirp" crossorigin="anonymous"></script>
 <script type="module" src="src/scan/page.js"></script>
 </head>
 <body>
-<header class="top">
-  <a class="brand" href="./" aria-label="Chartroom home">Chartroom</a>
-  <nav class="views" aria-label="Views"><a href="./">Chart</a><a href="scan.html" aria-current="page">Scanner</a></nav>
-  <div class="prefs"><button type="button" id="theme-btn" title="Toggle dark/light">Theme</button></div>
-</header>
+<header id="shell"></header>
 
-<section id="market" class="market" aria-label="VIX"></section>
+<section class="page-intro">
+  <h1>Scanner</h1>
+  <p>Every day, 113 large US stocks and 19 ETFs run through the same checks. Stocks with something notable rise to the top; the rest are hidden as quiet.</p>
+  <details class="howto"><summary>How to read this</summary>
+    <ul>
+      <li><b>Tier</b>: bullish or bearish setup when a signal and the overall stance agree; mixed when they disagree; watch for unusual moves without a signal.</li>
+      <li><b>Mood</b>: Calm, Ranging, Nervous or Free fall, from trend strength and volatility (same rules as on Today).</li>
+      <li><b>Tested (+5d)</b>: how that stock moved over 5 days after the same signals in the past.</li>
+      <li><b>+1d / +5d / +20d</b>: what actually happened next. Empty for recent dates.</li>
+      <li>Pick an older date to see a past scan exactly as it looked that day, then its outcomes.</li>
+    </ul>
+  </details>
+</section>
+
 <section id="breadth" aria-label="Breadth"></section>
 
 <section class="scan-wrap">
@@ -30,13 +38,13 @@
   </div>
   <div class="scan-table-wrap">
     <table class="scan">
-      <thead><tr><th>Ticker</th><th>Sector</th><th>Close · day</th><th>Stance</th><th>Signals today</th><th>Tested (+5d)</th><th>Notes</th><th>Last 20 days</th><th>+1d</th><th>+2d</th><th>+5d</th><th>+20d</th></tr></thead>
+      <thead><tr><th>Ticker</th><th>Sector</th><th>Close · day</th><th>Mood</th><th>Stance</th><th>Signals today</th><th>Tested (+5d)</th><th>Notes</th><th>Last 20 days</th><th>+1d</th><th>+5d</th><th>+20d</th></tr></thead>
       <tbody id="scan-body"></tbody>
     </table>
   </div>
   <section id="record" class="record-wrap"></section>
 </section>
 
-<footer class="foot">Personal analysis only. Data from Yahoo Finance, may be delayed. Not investment advice. Tiers describe what the indicators show; they are not buy or sell instructions.</footer>
+<footer id="foot" class="foot"></footer>
 </body>
 </html>

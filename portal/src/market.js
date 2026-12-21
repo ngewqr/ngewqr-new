@@ -37,6 +37,7 @@ export async function initMarket() {
     session = ib.slice(visibleStartIndex(ib, '1D'));
   }
   data = { s, session, prevClose: bars(daily).at(-2)?.close ?? null };
+  if (s) window.dispatchEvent(new CustomEvent('ta-vix', { detail: s }));
   render();
 }
 

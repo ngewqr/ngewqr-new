@@ -2,6 +2,8 @@
 // at bars AFTER each signal: it is an after-the-fact evaluation of the
 // history, never an input to any signal or indicator.
 
+import { edgeTest } from './stats.js';
+
 export const HORIZONS = [5, 10, 20];
 
 const indexByTime = (bars) => new Map(bars.map((b, i) => [String(b.time), i]));
@@ -55,4 +57,43 @@ export function conditionalStats(bars, predicate, horizons = HORIZONS) {
     }
     return [h, summarize(rets)];
   }));
+}
+
+/**
+ * Evidence that the bars in `indices` were followed by different returns than
+ * an ordinary bar over `h` bars: average, share up, and a t-stat on a
+ * non-overlapping sample of the edge over the all-bars average.
+ */
+export function indexEvidence(bars, indices, h, trials = 1) {
+  const all = [];
+  for (let i = 0; i + h < bars.length; i++) all.push(forward(bars, i, h));
+  const base = all.length ? all.reduce((a, b) => a + b, 0) / all.length : 0;
+  const rets = [...new Set(indices)].sort((a, b) => a - b)
+    .filter((i) => i + h < bars.length)
+    .map((i) => ({ i, r: forward(bars, i, h) }));
+  const raw = summarize(rets.map((x) => x.r));
+  const test = edgeTest(rets, base, h, trials);
+  return {
+    ...raw,
+    baseAvg: base * 100,
+    edge: test.edge === null ? null : test.edge * 100,
+    nIndependent: test.n,
+    t: test.t,
+    level: test.level,
+    label: test.label,
+    bar: test.bar,
+  };
+}
+
+/** Signal kind → bar indices where it fired. */
+export function signalIndices(bars, signals) {
+  const idx = indexByTime(bars);
+  const out = new Map();
+  for (const s of signals) {
+    const i = idx.get(String(s.time));
+    if (i === undefined) continue;
+    if (!out.has(s.kind)) out.set(s.kind, { label: s.label, tone: s.tone, indices: [] });
+    out.get(s.kind).indices.push(i);
+  }
+  return out;
 }
