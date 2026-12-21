@@ -5,3 +5,4 @@ import './batch2.test.js';
 import './options.test.js';
 import './vix.test.js';
 import './scan.test.js';
+import './stats-mood.test.js';
