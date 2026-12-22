@@ -2,9 +2,11 @@
 // Routes (with or without an /api prefix):
 //   GET /chart?symbol=AAPL&range=1y&interval=1d
 //   GET /options?symbol=AAPL[&date=<unix>]
+//   GET/POST /journal, /trials   (paper trades and Lab test log, in Supabase)
 // Every request must carry a valid Cloudflare Access JWT.
 
 import { normalizeChart, normalizeOptions, INTRADAY } from './normalize.js';
+import { handleJournal, handleTrials } from './journal.js';
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
 const SYMBOL_RE = /^[A-Z0-9.\-^=]{1,15}$/;
@@ -47,7 +49,7 @@ async function accessKeys(teamDomain) {
 async function verifyAccess(request, env) {
   const token = request.headers.get('Cf-Access-Jwt-Assertion');
   if (!token) return { ok: false, status: 403, error: 'Missing Access token' };
-  if (env.DEV_BYPASS_ACCESS === 'true') return { ok: true }; // local `wrangler dev` only, via .dev.vars
+  if (env.DEV_BYPASS_ACCESS === 'true') return { ok: true, email: 'dev' }; // local `wrangler dev` only, via .dev.vars
   if (!env.ACCESS_TEAM_DOMAIN || !env.ACCESS_AUD) {
     return { ok: false, status: 500, error: 'Access verification not configured' };
   }
@@ -65,7 +67,7 @@ async function verifyAccess(request, env) {
     if (!valid || payload.exp <= now || !aud.includes(env.ACCESS_AUD) || payload.iss !== `https://${env.ACCESS_TEAM_DOMAIN}`) {
       throw new Error('claims');
     }
-    return { ok: true };
+    return { ok: true, email: typeof payload.email === 'string' ? payload.email : null };
   } catch {
     return { ok: false, status: 403, error: 'Invalid Access token' };
   }
@@ -123,14 +125,29 @@ async function handleOptions(url, env, request) {
 export default {
   async fetch(request, env, ctx) {
     if (request.method === 'OPTIONS') {
-      return new Response(null, { status: 204, headers: { ...corsHeaders(env, request), 'Access-Control-Allow-Methods': 'GET' } });
+      return new Response(null, { status: 204, headers: { ...corsHeaders(env, request), 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type' } });
     }
-    if (request.method !== 'GET') return json({ error: 'Method not allowed' }, 405, env, request);
+    const url = new URL(request.url);
+    const writable = /^\/(api\/)?(journal|trials)$/.test(url.pathname);
+    if (request.method !== 'GET' && !(request.method === 'POST' && writable)) return json({ error: 'Method not allowed' }, 405, env, request);
 
     const auth = await verifyAccess(request, env);
     if (!auth.ok) return json({ error: auth.error }, auth.status, env, request);
 
-    const url = new URL(request.url);
+    if (writable) {
+      // Writes only from the portal's own pages (or the configured origin).
+      const origin = request.headers.get('Origin');
+      if (request.method === 'POST' && origin && origin !== url.origin && origin !== env.ALLOWED_ORIGIN) {
+        return json({ error: 'Cross-origin write refused' }, 403, env, request);
+      }
+      try {
+        const out = url.pathname.endsWith('journal') ? await handleJournal(request, env, auth.email) : await handleTrials(request, env, auth.email);
+        return json(out, 200, env, request, { 'Cache-Control': 'no-store' });
+      } catch (e) {
+        return json({ error: e.message || 'Error' }, e.status || 502, env, request);
+      }
+    }
+
     // Static portal files (assets binding). Matching files are normally served
     // before the Worker runs; this covers anything outside /api that falls through.
     if (env.ASSETS && !url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);

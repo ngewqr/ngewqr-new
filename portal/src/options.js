@@ -11,23 +11,13 @@ const int = (v) => (v ? Math.round(v).toLocaleString('en-US') : '–');
 const dateFmt = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' });
 const nyDate = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
 
-const store = {
-  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
-  set(k, v) { try { localStorage.setItem(k, v); } catch { /* unavailable */ } },
-};
-
 let symbol = null;
 let expiry = null; // selected expiration (unix), per symbol
 let showAll = false;
 let token = 0;
+let visible = false;
 
-export function initOptions(getSymbol) {
-  const panel = $('#opt-panel');
-  panel.open = store.get('ta-opt-open') === '1';
-  panel.addEventListener('toggle', () => {
-    store.set('ta-opt-open', panel.open ? '1' : '0');
-    if (panel.open) load(getSymbol());
-  });
+export function initOptions() {
   $('#opt-body').addEventListener('change', (e) => {
     if (e.target.id === 'opt-expiry') { expiry = Number(e.target.value); load(symbol); }
   });
@@ -36,12 +26,17 @@ export function initOptions(getSymbol) {
   });
 }
 
-/** Call after every main load; reloads the panel only when it is open. */
+/** The Options tab was shown or hidden; data loads only while it is shown. */
+export function setOptionsVisible(on, sym) {
+  visible = on;
+  if (on && sym) load(sym);
+}
+
+/** Call after every main load; reloads only while the Options tab is shown. */
 export function optionsSymbolChanged(sym) {
-  if (sym !== symbol) { expiry = null; showAll = false; }
+  if (sym !== symbol) { expiry = null; showAll = false; $('#opt-body').innerHTML = ''; }
   symbol = sym;
-  if ($('#opt-panel').open) load(sym);
-  else $('#opt-body').innerHTML = '';
+  if (visible) load(sym);
 }
 
 async function load(sym) {

@@ -5,6 +5,8 @@ const LWC = () => globalThis.LightweightCharts;
 
 const PRICE_PANE_PX = 380;
 const SUB_PANE_PX = 130;
+const MOOD_PANE_PX = 26;
+const MOOD_COLOR = { calm: 'bull', ranging: 'info', nervous: 'warn', freefall: 'bear' };
 
 const nyClock = new Intl.DateTimeFormat('en-US', { timeZone: MARKET_TZ, hour: '2-digit', minute: '2-digit', hour12: false });
 const nyDay = new Intl.DateTimeFormat('en-US', { timeZone: MARKET_TZ, month: 'short', day: 'numeric' });
@@ -70,7 +72,8 @@ export function renderChart(host, view, tooltipEl) {
 
   const overlays = view.mode === 'price' ? view.layers.filter((l) => l.module.pane === 'overlay') : [];
   const separates = view.layers.filter((l) => l.module.pane === 'separate');
-  host.style.height = `${PRICE_PANE_PX + SUB_PANE_PX * separates.length}px`;
+  const band = view.moodBand?.length ? view.moodBand : null;
+  host.style.height = `${PRICE_PANE_PX + SUB_PANE_PX * separates.length + (band ? MOOD_PANE_PX : 0)}px`;
 
   const chart = createChart(host, {
     autoSize: true,
@@ -191,8 +194,22 @@ export function renderChart(host, view, tooltipEl) {
     }
   });
 
+  // ── Mood strip: one coloured bar per day, in its own thin pane ──
+  if (band) {
+    const ser = chart.addSeries(HistogramSeries, {
+      priceLineVisible: false, lastValueVisible: false, base: 0,
+      priceFormat: { type: 'custom', formatter: () => '' },
+    }, separates.length + 1);
+    ser.setData(band.map((d) => ({ time: d.time, value: 1, color: colors[MOOD_COLOR[d.mood]] })));
+    ser.priceScale().applyOptions({ scaleMargins: { top: 0, bottom: 0 }, ticksVisible: false, borderVisible: false });
+    rows.push({ label: 'MOOD', map: new Map(band.map((d) => [timeKey(d.time), d.label])), fmt: (v) => v });
+  }
+
   const panes = chart.panes();
-  panes.forEach((p, i) => p.setStretchFactor(i === 0 ? PRICE_PANE_PX / SUB_PANE_PX : 1));
+  panes.forEach((p, i) => {
+    if (band && i === panes.length - 1) p.setStretchFactor(MOOD_PANE_PX / SUB_PANE_PX);
+    else p.setStretchFactor(i === 0 ? PRICE_PANE_PX / SUB_PANE_PX : 1);
+  });
   chart.timeScale().fitContent();
 
   // ── Tooltip (crosshair is shared across panes) ──

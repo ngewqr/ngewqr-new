@@ -11,6 +11,8 @@ import { stanceSeries, labelFor } from './stance.js';
 import { atrValues } from '../indicators/atr.js';
 import { rsiValues } from '../indicators/rsi.js';
 import { rollingHighLow, rollingMean } from '../indicators/util.js';
+import { moodSeries } from './mood.js';
+import { tstat, evidence } from './stats.js';
 
 export const HORIZONS = [1, 2, 5, 20];
 export const TESTED_H = 5; // horizon used for "tested" stats
@@ -40,6 +42,7 @@ export function prepare(bars) {
     hh20: hh,
     ll20: ll,
     vol20: rollingMean(bars.map((b) => b.volume), 20),
+    mood: moodSeries(bars),
   };
 }
 
@@ -114,6 +117,7 @@ export function row(prep, i, meta) {
     change: p ? b.close / p.close - 1 : null,
     stance,
     stanceLabel: stance === null ? null : labelFor(stance).label,
+    mood: prep.mood?.[i]?.mood ?? null,
     rsi: prep.rsi[i],
     signals,
     notes: noteList,
@@ -167,4 +171,22 @@ export function tierOutcomes(rows, h) {
     avg: v.reduce((a, b) => a + b, 0) / v.length,
     pctUp: v.filter((x) => x > 0).length / v.length,
   }]));
+}
+
+/**
+ * Is a tier's edge over all stocks real? `dates` oldest first; `rowsFor(date)`
+ * returns that date's rows. Uses one date every `h` sessions so outcomes don't
+ * overlap, and the per-date excess return (tier average minus all stocks).
+ */
+export function tierEvidence(dates, rowsFor, tier, h, trials = 1) {
+  const excess = [];
+  for (let k = 0; k < dates.length; k += h) {
+    const rows = rowsFor(dates[k]).filter((r) => r.sector !== 'ETF' && r.forward[h] !== null);
+    const inTier = rows.filter((r) => r.tier === tier);
+    if (!inTier.length || !rows.length) continue;
+    const avg = (xs) => xs.reduce((a, r) => a + r.forward[h], 0) / xs.length;
+    excess.push(avg(inTier) - avg(rows));
+  }
+  const t = tstat(excess);
+  return { n: excess.length, edge: excess.length ? excess.reduce((a, b) => a + b, 0) / excess.length : null, t, ...evidence(t, trials) };
 }

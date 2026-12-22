@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Journal · Chartroom</title>
+<meta name="ta-api-base" content="/api">
+<link rel="stylesheet" href="styles.css">
+<script type="module" src="src/journal/page.js"></script>
+</head>
+<body>
+<header id="shell"></header>
+
+<section class="page-intro">
+  <h1>Journal</h1>
+  <p>Paper trades only: practise entries, stops and sizing with no money at stake. Results are counted in R, the profit or loss measured in units of the risk you planned, so a +2R trade made twice what it risked.</p>
+</section>
+
+<section class="card">
+  <h2>New paper trade</h2>
+  <form id="jr-form" autocomplete="off">
+    <div class="form-grid">
+      <label>Ticker <input id="jr-symbol" spellcheck="false" placeholder="e.g. AAPL" required></label>
+      <label>Side <select id="jr-side"><option value="long">Long (buy)</option><option value="short">Short (sell)</option></select></label>
+      <label>Entry <input id="jr-entry" type="number" step="0.01" required></label>
+      <label>Stop <input id="jr-stop" type="number" step="0.01" required></label>
+      <label>Target (optional) <input id="jr-target" type="number" step="0.01"></label>
+      <label>Shares <input id="jr-qty" type="number" min="1" step="1" required></label>
+      <label>Account size <input id="jr-account" type="number" min="0" step="100"></label>
+      <label>Risk per trade (%) <input id="jr-risk" type="number" min="0.05" step="0.05"></label>
+    </div>
+    <label class="wide">Why this trade? <input id="jr-reason" maxlength="500" placeholder="The setup, in one sentence"></label>
+    <p class="dim" id="jr-hint"></p>
+    <div id="jr-wall"></div>
+    <p><button type="button" id="jr-fill">Use current price, 2× ATR stop and sized shares</button> <button type="submit" class="primary">Log paper trade</button> <span id="jr-msg"></span></p>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Open</h2>
+  <div id="jr-open"><p class="dim">Loading…</p></div>
+</section>
+
+<section class="card">
+  <h2>Closed</h2>
+  <div id="jr-stats"></div>
+  <div id="jr-closed"><p class="dim">Loading…</p></div>
+</section>
+
+<footer id="foot" class="foot"></footer>
+</body>
+</html>
