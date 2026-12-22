@@ -19,7 +19,7 @@ binding = "ASSETS"
 #   ACCESS_TEAM_DOMAIN   Zero Trust team domain (<team>.cloudflareaccess.com)
 #   ACCESS_AUD           AUD tag of the "Chartroom" Access application
 #   SUPABASE_SERVICE_KEY Supabase secret key; only the Worker calls the
-#                        chartroom_* RPC functions (Journal, Lab trials)
+#                        chartroom_* RPC functions (Journal, Portfolio, Lab trials)
 # SUPABASE_URL is a plain-text variable set in the dashboard. Without either
-# Supabase value, /api/journal and /api/trials answer 503.
+# Supabase value, /api/journal, /api/portfolio and /api/trials answer 503.
 # Local dev only, in .dev.vars (gitignored): DEV_BYPASS_ACCESS = "true"

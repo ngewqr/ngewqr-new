@@ -9,13 +9,13 @@ export class BadRequest extends Error {
   constructor(msg) { super(msg); this.status = 400; }
 }
 
-const num = (v, name, { min = 0, optional = false } = {}) => {
+export const num = (v, name, { min = 0, optional = false } = {}) => {
   if ((v === undefined || v === null || v === '') && optional) return null;
   const n = Number(v);
   if (!Number.isFinite(n) || n <= min) throw new BadRequest(`${name} must be a number above ${min}`);
   return n;
 };
-const text = (v, max) => (v === undefined || v === null ? null : String(v).slice(0, max));
+export const text = (v, max) => (v === undefined || v === null ? null : String(v).slice(0, max));
 
 /** Validate a new trade from the browser; returns the clean object. */
 export function cleanTrade(t) {
@@ -48,7 +48,7 @@ export function cleanTrial(t) {
   return { strategy, basket, params: JSON.parse(params), result: JSON.parse(result), passed: t.passed === true };
 }
 
-async function rpc(env, fn, args) {
+export async function rpc(env, fn, args) {
   if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) {
     const e = new Error('Journal storage is not configured yet (Supabase key missing on the Worker)');
     e.status = 503;

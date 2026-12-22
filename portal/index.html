@@ -6,8 +6,8 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Chartroom</title>
 <meta name="ta-api-base" content="/api">
-<!-- Old chart links (?t=AAPL…) now live on chart.html -->
-<script>if (/[?&]t=/.test(location.search)) location.replace('chart.html' + location.search);</script>
+<!-- Old chart links (/?t=AAPL…) now open the Stock page -->
+<script src="src/moved.js"></script>
 <link rel="stylesheet" href="styles.css">
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.0.9/dist/lightweight-charts.standalone.production.js" integrity="sha384-6/iv/tWhS2LqjhNmDWcisQfhsuS0IqxtaOo1ZnA8dzgpK1sYsn8Al1icSvt0qirp" crossorigin="anonymous"></script>
 <script type="module" src="src/today.js"></script>
@@ -31,12 +31,19 @@
   <article class="card" id="journal-card" aria-label="Paper trades"><h2>Paper trades</h2><p class="dim">Loading…</p></article>
 </section>
 
+<section class="today-grid">
+  <article class="card" id="coming" aria-label="Coming up"><h2>Coming up</h2><p class="dim">Loading…</p></article>
+  <article class="card" id="headlines" aria-label="Market headlines"><h2>Market headlines</h2><p class="dim">Loading…</p></article>
+</section>
+
 <section class="card guide" aria-label="Sections">
   <h2>Where to go next</h2>
   <div class="guide-grid">
-    <a href="chart.html"><b>Chart</b><span>One ticker in depth: the read, signals, stats, options, position size.</span></a>
+    <a href="markets.html"><b>Markets</b><span>Rates, inflation, the dollar, commodities and which sectors are leading.</span></a>
+    <a href="stock.html"><b>Stock</b><span>One company in full: business, valuation, chart, earnings, news, options, position size.</span></a>
     <a href="scan.html"><b>Scanner</b><span>132 tickers checked every day; what stands out, and how past scans turned out.</span></a>
     <a href="lab.html"><b>Lab</b><span>Test a strategy on 10 years of data it never saw, with costs. Most ideas fail here, by design.</span></a>
+    <a href="portfolio.html"><b>Portfolio</b><span>What you own and watch: value, gains, concentration and upcoming earnings.</span></a>
     <a href="journal.html"><b>Journal</b><span>Paper trades with fixed-risk sizing, so you can practise before any real money.</span></a>
   </div>
 </section>

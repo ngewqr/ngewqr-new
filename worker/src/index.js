@@ -2,14 +2,17 @@
 // Routes (with or without an /api prefix):
 //   GET /chart?symbol=AAPL&range=1y&interval=1d
 //   GET /options?symbol=AAPL[&date=<unix>]
-//   GET/POST /journal, /trials   (paper trades and Lab test log, in Supabase)
+//   GET /company?symbol=  /peers?symbols=  /quotes?symbols=  /news?symbol=  /macro
+//   GET/POST /journal, /trials, /portfolio   (stored in Supabase)
 // Every request must carry a valid Cloudflare Access JWT.
 
 import { normalizeChart, normalizeOptions, INTRADAY } from './normalize.js';
 import { handleJournal, handleTrials } from './journal.js';
+import { handlePortfolio } from './portfolio.js';
+import { handleCompany, handlePeers, handleQuotes, handleNews } from './company.js';
+import { handleMacro } from './macro.js';
+import { UA, SYMBOL_RE, yahooJson } from './yahoo.js';
 
-const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
-const SYMBOL_RE = /^[A-Z0-9.\-^=]{1,15}$/;
 const RANGES = new Set(['1d', '5d', '1mo', '3mo', '6mo', '1y', '2y', '5y', '10y']);
 const INTERVALS = new Set(['5m', '15m', '60m', '1d', '1wk']);
 
@@ -73,21 +76,6 @@ async function verifyAccess(request, env) {
   }
 }
 
-// ── Yahoo crumb (options endpoint only; never sent to the browser) ────────
-let crumbCache = { crumb: null, cookie: null, exp: 0 };
-
-async function getCrumb(force = false) {
-  if (!force && crumbCache.crumb && crumbCache.exp > Date.now()) return crumbCache;
-  const r1 = await fetch('https://fc.yahoo.com', { headers: { 'User-Agent': UA }, redirect: 'manual' });
-  const raw = typeof r1.headers.getSetCookie === 'function' ? r1.headers.getSetCookie() : [r1.headers.get('set-cookie') || ''];
-  const cookie = raw.map((c) => c.split(';')[0]).filter(Boolean).join('; ');
-  const r2 = await fetch('https://query1.finance.yahoo.com/v1/test/getcrumb', { headers: { 'User-Agent': UA, Cookie: cookie } });
-  const crumb = (await r2.text()).trim();
-  if (!r2.ok || !crumb || crumb.includes('<')) throw new Error('Cannot obtain Yahoo crumb');
-  crumbCache = { crumb, cookie, exp: Date.now() + 3600_000 };
-  return crumbCache;
-}
-
 // ── Handlers ──────────────────────────────────────────────────────────────
 async function handleChart(url, env, request) {
   const symbol = (url.searchParams.get('symbol') || '').toUpperCase();
@@ -110,17 +98,20 @@ async function handleOptions(url, env, request) {
   if (!SYMBOL_RE.test(symbol) || (date && !/^\d{9,11}$/.test(date))) {
     return json({ error: 'Invalid symbol or date' }, 400, env, request);
   }
-  for (const force of [false, true]) {
-    const { crumb, cookie } = await getCrumb(force);
-    const upstream = `https://query1.finance.yahoo.com/v7/finance/options/${encodeURIComponent(symbol)}`
-      + `?crumb=${encodeURIComponent(crumb)}${date ? `&date=${date}` : ''}`;
-    const res = await fetch(upstream, { headers: { 'User-Agent': UA, Cookie: cookie, Accept: 'application/json' } });
-    if (res.status === 401 && !force) continue;
-    if (!res.ok) return json({ error: `Upstream error ${res.status}` }, 502, env, request);
-    return normalizeOptions(await res.json());
-  }
-  return json({ error: 'Upstream auth failed' }, 502, env, request);
+  return normalizeOptions(await yahooJson(`/v7/finance/options/${encodeURIComponent(symbol)}`, date ? { date } : {}));
 }
+
+// path → [handler, seconds to cache]
+const ROUTES = {
+  '/chart': [handleChart, (url) => ttlFor(url.searchParams.get('interval') || '')],
+  '/options': [handleOptions, () => 60],
+  '/company': [handleCompany, () => 3 * 3600],
+  '/peers': [handlePeers, () => 12 * 3600],
+  '/quotes': [handleQuotes, () => 60],
+  '/news': [handleNews, () => 600],
+  '/macro': [handleMacro, () => 6 * 3600],
+};
+const STORED = { journal: handleJournal, trials: handleTrials, portfolio: handlePortfolio };
 
 export default {
   async fetch(request, env, ctx) {
@@ -128,7 +119,7 @@ export default {
       return new Response(null, { status: 204, headers: { ...corsHeaders(env, request), 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type' } });
     }
     const url = new URL(request.url);
-    const writable = /^\/(api\/)?(journal|trials)$/.test(url.pathname);
+    const writable = /^\/(api\/)?(journal|trials|portfolio)$/.test(url.pathname);
     if (request.method !== 'GET' && !(request.method === 'POST' && writable)) return json({ error: 'Method not allowed' }, 405, env, request);
 
     const auth = await verifyAccess(request, env);
@@ -141,7 +132,7 @@ export default {
         return json({ error: 'Cross-origin write refused' }, 403, env, request);
       }
       try {
-        const out = url.pathname.endsWith('journal') ? await handleJournal(request, env, auth.email) : await handleTrials(request, env, auth.email);
+        const out = await STORED[url.pathname.split('/').pop()](request, env, auth.email);
         return json(out, 200, env, request, { 'Cache-Control': 'no-store' });
       } catch (e) {
         return json({ error: e.message || 'Error' }, e.status || 502, env, request);
@@ -152,11 +143,11 @@ export default {
     // before the Worker runs; this covers anything outside /api that falls through.
     if (env.ASSETS && !url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
     const path = url.pathname.replace(/^\/api/, '');
-    const handler = path === '/chart' ? handleChart : path === '/options' ? handleOptions : null;
+    const [handler, ttlOf] = Object.hasOwn(ROUTES, path) ? ROUTES[path] : [];
     if (!handler) return json({ error: 'Not found' }, 404, env, request);
 
     // Edge cache keyed on the normalized request URL (no auth headers).
-    const ttl = path === '/options' ? 60 : ttlFor(url.searchParams.get('interval') || '');
+    const ttl = ttlOf(url);
     const cacheKey = new Request(`https://ta-cache.internal${path}?${[...url.searchParams].sort().map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')}`);
     const cache = caches.default;
     const hit = await cache.match(cacheKey);
@@ -170,7 +161,8 @@ export default {
       const out = await handler(url, env, request);
       if (out instanceof Response) return out;
       const body = JSON.stringify(out);
-      ctx.waitUntil(cache.put(cacheKey, new Response(body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${ttl}` } })));
+      const keep = out.missing?.length ? 300 : ttl; // partial answers are retried soon
+      ctx.waitUntil(cache.put(cacheKey, new Response(body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${keep}` } })));
       return new Response(body, {
         headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': `private, max-age=${ttl}`, 'X-Cache': 'MISS', ...corsHeaders(env, request) },
       });

@@ -8,6 +8,13 @@ import { rowsFor, inProgress, pct, breadthLabel } from './scan/common.js';
 import { formatTime } from './chart.js';
 import { mountShell, mountFooter, esc } from './ui/shell.js';
 import { loadTrades, summarizeTrades } from './journal/api.js';
+import { fetchQuotes, fetchNews } from './data.js';
+import { loadPortfolio, sectorOf } from './portfolio-data.js';
+import { valuePortfolio } from './analysis/portfolio.js';
+import { newsList } from './stock/panels.js';
+import { STOCKS } from './scan/universe.js';
+import { longDate, fullDate, daysUntil, zoneLabel } from './ui/time.js';
+import { num, signed, toneOf } from './ui/format.js';
 
 const $ = (s) => document.querySelector(s);
 const MARKETS = [['SPY', 'S&P 500'], ['QQQ', 'Nasdaq 100'], ['IWM', 'Small caps']];
@@ -41,7 +48,7 @@ async function loadMoods() {
   $('#moods').innerHTML = `<h2>Market mood</h2>
     <div class="mood-cards">${items.map((x) => (x.err || !x.last
     ? `<div class="mood-card"><small>${x.name}</small><span class="dim">unavailable</span></div>`
-    : `<a class="mood-card tone-${MOODS[x.last.mood].tone}" href="chart.html?t=${x.sym}&tf=1Y"><small>${x.name} · ${x.sym}</small><b>${MOODS[x.last.mood].label}</b><span>since ${formatTime(x.since)}</span></a>`)).join('')}</div>
+    : `<a class="mood-card tone-${MOODS[x.last.mood].tone}" href="stock.html?t=${x.sym}&tf=1Y&tab=chart"><small>${x.name} · ${x.sym}</small><b>${MOODS[x.last.mood].label}</b><span>since ${formatTime(x.since)}</span></a>`)).join('')}</div>
     ${spy.ms ? `<h3>S&amp;P 500 mood, last year</h3>${moodStrip(spy.ms)}` : ''}
     <details class="howto"><summary>How the mood is decided</summary><ul>
       <li><b>Free fall</b>: down at least 5% in 10 days, more than twice a normal 10-day move, and below the 50-day average.</li>
@@ -66,7 +73,7 @@ async function loadSetups() {
   const bear = top('bearish');
   brief.setups = { bull: bull.length, bear: bear.length, mixed: rows.filter((r) => r.tier === 'mixed').length, date, live: inProgress(date) };
   const list = (xs, tone) => (xs.length
-    ? `<ul class="setup-list">${xs.slice(0, 6).map((r) => `<li><a href="chart.html?t=${encodeURIComponent(r.symbol)}&tf=6M"><b>${esc(r.symbol)}</b> <span class="${r.change >= 0 ? 'pos' : 'neg'}">${pct(r.change)}</span> <span class="dim">${esc(r.signals.map((s) => s.label.replace(/\s*\(.*\)$/, '')).join(', '))}</span></a></li>`).join('')}</ul>${xs.length > 6 ? `<p class="dim">+${xs.length - 6} more</p>` : ''}`
+    ? `<ul class="setup-list">${xs.slice(0, 6).map((r) => `<li><a href="stock.html?t=${encodeURIComponent(r.symbol)}&tf=6M&tab=chart"><b>${esc(r.symbol)}</b> <span class="${r.change >= 0 ? 'pos' : 'neg'}">${pct(r.change)}</span> <span class="dim">${esc(r.signals.map((s) => s.label.replace(/\s*\(.*\)$/, '')).join(', '))}</span></a></li>`).join('')}</ul>${xs.length > 6 ? `<p class="dim">+${xs.length - 6} more</p>` : ''}`
     : `<p class="dim">None ${tone === 'bull' ? 'bullish' : 'bearish'} today.</p>`);
   status.innerHTML = `${brief.setups.live ? '<p><span class="pill tone-warn">Session in progress: can change by the close</span></p>' : ''}
     <div class="setup-cols"><div><h3 class="tone-text-bull">Bullish setups · ${bull.length}</h3>${list(bull, 'bull')}</div>
@@ -89,6 +96,31 @@ async function loadJournal() {
   }
 }
 
+// Earnings ahead for what you hold or watch; the largest companies if nothing is saved.
+async function loadComing() {
+  const el = $('#coming');
+  let pf = null;
+  try { pf = await loadPortfolio(); } catch { /* storage not set up: fall back to large companies */ }
+  const own = pf ? [...new Set([...pf.holdings.map((h) => h.symbol), ...pf.watchlist])] : [];
+  try {
+    const quotes = await fetchQuotes(own.length ? own : STOCKS.slice(0, 60).map((s) => s.symbol));
+    const soon = quotes.filter((q) => q.nextEarnings && daysUntil(q.nextEarnings) <= 21).sort((a, b) => a.nextEarnings - b.nextEarnings);
+    const v = pf?.holdings.length ? valuePortfolio(pf.holdings, quotes, sectorOf) : null;
+    el.innerHTML = `<h2>Coming up</h2>
+      ${v ? `<p>Your holdings are worth <b>$${num(v.value, 0)}</b>, <span class="${toneOf(v.day)}">${signed(v.dayPct, 2)}</span> on the day. <a href="portfolio.html">Open the portfolio →</a></p>` : ''}
+      <h3>Earnings in the next 3 weeks${own.length ? '' : ', large companies'}</h3>
+      ${soon.length ? `<ul class="setup-list">${soon.slice(0, 7).map((q) => `<li><a href="stock.html?t=${encodeURIComponent(q.symbol)}&tab=events"><b>${esc(q.symbol)}</b> ${esc(q.name || '')} <span class="dim">${fullDate(q.nextEarnings)}${q.earningsEstimate ? ', estimated' : ''}</span></a></li>`).join('')}</ul>` : '<p class="dim">None.</p>'}
+      ${own.length ? '' : '<p class="dim">Add holdings or a watchlist in <a href="portfolio.html">Portfolio</a> to see your own names here.</p>'}`;
+  } catch (e) {
+    el.innerHTML = `<h2>Coming up</h2><p class="dim">Earnings dates unavailable: ${esc(e.message)}</p>`;
+  }
+}
+
+async function loadHeadlines() {
+  const el = $('#headlines');
+  try { el.innerHTML = `<h2>Market headlines</h2>${newsList(await fetchNews('SPY'), 6)}`; } catch (e) { el.innerHTML = `<h2>Market headlines</h2><p class="dim">Unavailable: ${esc(e.message)}</p>`; }
+}
+
 /** Plain-language brief built from whatever has loaded so far. */
 function renderBrief() {
   const lines = [];
@@ -109,8 +141,9 @@ function renderBrief() {
 
 mountShell('today');
 mountFooter();
-$('#today-date').textContent = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'America/New_York' }).format(new Date()) + ' (New York)';
-window.addEventListener('ta-theme', drawMarket);
+const drawDate = () => { const now = Date.now() / 1000; $('#today-date').textContent = `${longDate(now)} (${zoneLabel(now)})`; };
+drawDate();
+window.addEventListener('ta-theme', () => { drawDate(); drawMarket(); loadComing(); });
 window.addEventListener('ta-vix', (e) => { brief.vix = e.detail; renderBrief(); });
 initMarket();
-Promise.allSettled([loadMoods(), loadSetups(), loadJournal()]).then(() => { document.body.dataset.ready = '1'; });
+Promise.allSettled([loadMoods(), loadSetups(), loadJournal(), loadComing(), loadHeadlines()]).then(() => { document.body.dataset.ready = '1'; });

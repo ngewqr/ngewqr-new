@@ -5,7 +5,7 @@ import { fetchSeries } from '../data.js';
 const API_BASE = (typeof document !== 'undefined'
   && document.querySelector('meta[name="ta-api-base"]')?.content) || '/api';
 
-async function call(path, body) {
+export async function call(path, body, what = 'Journal unavailable') {
   const res = await fetch(`${API_BASE}${path}`, body
     ? { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
     : { credentials: 'include' });
@@ -13,7 +13,7 @@ async function call(path, body) {
   try { data = await res.json(); } catch { /* not JSON */ }
   if (!res.ok) {
     const reason = res.status === 403 ? 'Not signed in (Access)' : data?.error || `HTTP ${res.status}`;
-    throw new Error(`Journal unavailable: ${reason}`);
+    throw new Error(`${what}: ${reason}`);
   }
   return data;
 }

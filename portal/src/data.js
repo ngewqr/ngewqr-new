@@ -80,3 +80,24 @@ export function fetchDaily(symbol, range = '10y') {
   promise.catch(() => cache.delete(key));
   return promise;
 }
+
+/** GET /api/<path> as JSON, cached in the page for `ttl` ms. */
+function getJson(path, ttl) {
+  const hit = cache.get(path);
+  if (hit && Date.now() - hit.at < ttl) return hit.promise;
+  const promise = fetch(`${API_BASE}${path}`, { credentials: 'include' }).then(async (res) => {
+    let body = null;
+    try { body = await res.json(); } catch { /* non-JSON */ }
+    if (!res.ok || !body) throw new Error(res.status === 403 ? 'Not signed in (Access)' : body?.error || `HTTP ${res.status}`);
+    return body;
+  });
+  cache.set(path, { at: Date.now(), promise });
+  promise.catch(() => cache.delete(path));
+  return promise;
+}
+const list = (symbols) => [...new Set(symbols)].sort().map(encodeURIComponent).join(',');
+export const fetchCompany = (symbol) => getJson(`/company?symbol=${encodeURIComponent(symbol)}`, 30 * 60_000);
+export const fetchPeers = (symbols) => (symbols.length ? getJson(`/peers?symbols=${list(symbols)}`, 60 * 60_000).then((d) => d.peers) : Promise.resolve([]));
+export const fetchQuotes = (symbols) => (symbols.length ? getJson(`/quotes?symbols=${list(symbols)}`, 60_000).then((d) => d.quotes) : Promise.resolve([]));
+export const fetchNews = (symbol) => getJson(`/news?symbol=${encodeURIComponent(symbol)}`, 5 * 60_000).then((d) => d.news);
+export const fetchMacro = () => getJson('/macro', 60 * 60_000);

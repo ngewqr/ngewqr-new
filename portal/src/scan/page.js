@@ -96,7 +96,7 @@ function bind() {
   $('#scan-search').addEventListener('input', (e) => { state.query = e.target.value; render(); });
   $('#scan-body').addEventListener('click', (e) => {
     const tr = e.target.closest('tr.srow');
-    if (tr) location.href = `chart.html?t=${encodeURIComponent(tr.dataset.symbol)}&tf=6M`;
+    if (tr) location.href = `stock.html?t=${encodeURIComponent(tr.dataset.symbol)}&tf=6M`;
   });
 }
 
