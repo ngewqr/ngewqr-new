@@ -21,6 +21,7 @@ at [ngewqr.com](https://ngewqr.com).
 | `.nojekyll` | Tells Pages to skip Jekyll processing |
 | `robots.txt` | Allows all crawlers and points to the sitemap |
 | `sitemap.xml` | Page list for Google Search Console; add a `<url>` for each new page |
+| `af79db38e6c6f7ff1a8af69ef66cad12.txt` | IndexNow key (public by design); each deploy notifies Bing and other IndexNow engines |
 | `portal/`, `worker/` | Chartroom, the private market-analysis portal (Cloudflare, behind Access). **Not** deployed to GitHub Pages; see `portal/README.md` |
 | `.github/workflows/pages.yml` | Deploys only the public site files to Pages |
 
