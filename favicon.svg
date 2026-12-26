@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Q">
-  <!-- A Q reduced to a disc and its tail. Colour: close to Pantone 17-1463 Tangerine Tango -->
+  <!-- A Q reduced to a disc and its tail. Golden ratio: radii 1.618 and 0.618, centres 2.618 apart. Colour: close to Pantone 17-1463 Tangerine Tango -->
   <g fill="#dd4124">
-    <circle cx="27" cy="27" r="25"/>
-    <circle cx="54" cy="54" r="8"/>
+    <circle cx="25.752" cy="25.752" r="23.752"/>
+    <circle cx="52.927" cy="52.927" r="9.073"/>
   </g>
 </svg>
