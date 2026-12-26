@@ -74,7 +74,7 @@ end $$;
 -- Weekdays after the US close; the later runs are retries and do nothing if
 -- the session is already saved. The key is random, made here, never shown.
 create extension if not exists pg_cron;
-create extension if not exists pg_net;
+create extension if not exists pg_net with schema extensions;
 select vault.create_secret(encode(extensions.gen_random_bytes(32), 'hex'), 'chartroom_run_key');
 select cron.schedule('chartroom-auto-paper', '30 21-23 * * 1-5', $$
   select net.http_post(
