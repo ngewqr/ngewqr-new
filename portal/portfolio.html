@@ -8,11 +8,14 @@
 <meta name="ta-api-base" content="/api">
 <link rel="icon" href="favicon.ico?v=3" sizes="32x32">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
+<link rel="preload" href="fonts/hanken-grotesk-var-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="img/header.jpg" as="image">
 <link rel="stylesheet" href="styles.css">
+<script src="src/ui/header.js"></script>
 <script type="module" src="src/portfolio.js"></script>
 </head>
 <body>
-<header id="shell"></header>
+<site-header id="shell" class="top" role="banner" page="portfolio"></site-header>
 <section class="page-intro">
   <h1>Portfolio</h1>
   <p>What you actually own, and what you are watching. Only your own login can see this list. Practice trades live in the <a href="journal.html">Journal</a>.</p>

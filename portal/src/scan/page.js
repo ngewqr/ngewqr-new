@@ -101,7 +101,7 @@ function bind() {
 }
 
 (async () => {
-  mountShell('scan');
+  mountShell();
   mountFooter();
   bind();
   const status = $('#scan-status');

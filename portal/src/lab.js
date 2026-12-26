@@ -183,7 +183,7 @@ function drawEquity({ exam }) {
   chart.timeScale().fitContent();
 }
 
-mountShell('lab');
+mountShell();
 mountFooter();
 setup();
 refreshTrials().then(() => { document.body.dataset.ready = '1'; });

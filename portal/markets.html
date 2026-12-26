@@ -8,11 +8,14 @@
 <meta name="ta-api-base" content="/api">
 <link rel="icon" href="favicon.ico?v=3" sizes="32x32">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
+<link rel="preload" href="fonts/hanken-grotesk-var-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="img/header.jpg" as="image">
 <link rel="stylesheet" href="styles.css">
+<script src="src/ui/header.js"></script>
 <script type="module" src="src/markets.js"></script>
 </head>
 <body>
-<header id="shell"></header>
+<site-header id="shell" class="top" role="banner" page="markets"></site-header>
 <section class="page-intro">
   <h1>Markets</h1>
   <p>The backdrop behind every stock: interest rates, inflation, the dollar, commodities, and which parts of the market are leading.</p>

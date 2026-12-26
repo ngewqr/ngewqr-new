@@ -1,32 +1,11 @@
-// Shared page chrome: navigation, theme and palette. Every page calls mountShell().
+// Shared page chrome: makes the header drawn by ui/header.js work. Every page calls mountShell().
 // Pages that draw charts listen for the 'ta-theme' event and redraw.
 
 import { COMMON_ZONES, allZones, deviceZone, zoneName, setZone, zoneLabel, isAutoZone, placeName, usHours, dayMonth, clock } from './time.js';
 
-const NAV = [
-  ['today', 'Today', './'],
-  ['markets', 'Markets', 'markets.html'],
-  ['stock', 'Stock', 'stock.html'],
-  ['scan', 'Scanner', 'scan.html'],
-  ['lab', 'Lab', 'lab.html'],
-  ['portfolio', 'Portfolio', 'portfolio.html'],
-  ['journal', 'Journal', 'journal.html'],
-];
-
-// The ngewqr.com logo, same shape as /favicon.svg there
-const LOGO = '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="25.752" cy="25.752" r="23.752"/><circle cx="52.927" cy="52.927" r="9.073"/></svg>';
-
-export const store = {
-  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
-  set(k, v) { try { localStorage.setItem(k, v); } catch { /* unavailable */ } },
-};
-
-export function applyPrefs() {
-  const root = document.documentElement;
-  const theme = store.get('ta-theme');
-  if (theme) root.dataset.theme = theme; else delete root.dataset.theme;
-  root.dataset.palette = store.get('ta-palette') === 'cb' ? 'cb' : 'std';
-}
+// Set by ui/header.js, which every page runs first. Tests load this file without it.
+const { store, applyPrefs, logo } = globalThis.chartroom ?? {};
+export { store };
 
 const isDark = () => (document.documentElement.dataset.theme
   ? document.documentElement.dataset.theme === 'dark'
@@ -42,21 +21,9 @@ function zoneOptions() {
   return `<optgroup label="Common">${opt('auto', `Automatic: this device (${placeName(deviceZone())})`)}${COMMON_ZONES.map(([z, l]) => opt(z, l)).join('')}</optgroup><optgroup label="All time zones">${others.map((z) => opt(z, z.replace(/_/g, ' '))).join('')}</optgroup>`;
 }
 
-export function mountShell(active) {
-  applyPrefs();
+export function mountShell() {
   const el = document.querySelector('#shell');
-  el.className = 'top';
-  el.innerHTML = `
-    <a class="brand" href="./" aria-label="Chartroom home">${LOGO}Chartroom</a>
-    <nav class="views" aria-label="Sections">${NAV.map(([id, label, href]) => `<a href="${href}"${id === active ? ' aria-current="page"' : ''}>${label}</a>`).join('')}</nav>
-    <details class="menu prefs">
-      <summary aria-label="Display settings">Display</summary>
-      <div class="menu-body">
-        <button type="button" data-pref="theme"></button>
-        <button type="button" data-pref="palette"></button>
-      </div>
-    </details>
-    <div class="zone-line"><span id="tz-note"></span> <label>Time zone <select id="tz-pick">${zoneOptions()}</select></label></div>`;
+  el.querySelector('#tz-pick').innerHTML = zoneOptions();
   const label = () => {
     el.querySelector('[data-pref="theme"]').textContent = isDark() ? 'Light theme' : 'Dark theme';
     el.querySelector('[data-pref="palette"]').textContent = document.documentElement.dataset.palette === 'cb'
@@ -65,7 +32,11 @@ export function mountShell(active) {
   label();
   const tzNote = () => {
     const now = Date.now() / 1000;
-    el.querySelector('#tz-note').innerHTML = `Times are in <b>${esc(placeName())} (${esc(zoneLabel())})</b>, now ${dayMonth(now)} ${clock(now)}. US market hours: ${usHours(now)}. Daily prices use the New York trading date.`;
+    const place = `${placeName()} (${zoneLabel()})`;
+    const rest = `, now ${dayMonth(now)} ${clock(now)}. US market hours: ${usHours(now)}. Daily prices use the New York trading date.`;
+    el.querySelector('#tz-note b').textContent = place;
+    el.querySelector('#tz-note span').textContent = rest;
+    store.set('ta-zone-line', [place, rest, el.querySelector('#tz-pick').selectedOptions[0]?.textContent].join('\n'));
   };
   tzNote();
   setInterval(tzNote, 20_000);
@@ -89,5 +60,5 @@ export function mountShell(active) {
 /** Footer shared by all pages. */
 export function mountFooter() {
   const f = document.querySelector('#foot');
-  if (f) f.innerHTML = `<a href="https://ngewqr.com/">${LOGO}ngewqr.com</a><br>Personal analysis only. Prices and company data from Yahoo Finance, economic data from FRED; may be delayed or incomplete. Not investment advice. Labels describe what the data shows; they are not buy or sell instructions.`;
+  if (f) f.innerHTML = `<a href="https://ngewqr.com/">${logo}ngewqr.com</a><br>Personal analysis only. Prices and company data from Yahoo Finance, economic data from FRED; may be delayed or incomplete. Not investment advice. Labels describe what the data shows; they are not buy or sell instructions.`;
 }

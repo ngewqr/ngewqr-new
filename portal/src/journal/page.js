@@ -182,7 +182,7 @@ function prefill() {
 }
 
 (async () => {
-  mountShell('journal');
+  mountShell();
   mountFooter();
 mountTips();
 mountAuto($('#auto'));
