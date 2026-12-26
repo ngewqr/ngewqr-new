@@ -9,13 +9,14 @@ at [ngewqr.com](https://ngewqr.com).
 
 | File | Purpose |
 | --- | --- |
-| `index.html` | The whole site |
-| `style.css` | Design tokens (golden-ratio type scale, Fibonacci spacing) + all styling |
-| `script.js` | Soft scroll-reveal (site works fully without it) |
+| `index.html` | The whole home page, styles included |
+| `img/hero-1440.jpg`, `img/hero-2560.jpg` | Home page photograph at two sizes (AI-generated). To use your own, replace both at 16:9 with the left half dark and empty, since the name sits there |
+| `style.css`, `script.js` | From the earlier Selection version; the current pages do not load them |
 | `404.html` | Not-found page, served automatically by GitHub Pages |
 | `favicon.svg` | Monogram favicon |
 | `apple-touch-icon.png` | iOS home-screen icon |
-| `fonts/inter-var-latin.woff2` | Self-hosted Inter (variable, latin subset) |
+| `fonts/hanken-grotesk-var-latin.woff2` | Self-hosted Hanken Grotesk (variable, latin subset, SIL OFL) |
+| `fonts/inter-var-latin.woff2` | Used only by the earlier `style.css` |
 | `CNAME` | Custom domain for GitHub Pages (`ngewqr.com`) |
 | `.nojekyll` | Tells Pages to skip Jekyll processing |
 | `robots.txt` | Allows all crawlers |
@@ -24,6 +25,7 @@ at [ngewqr.com](https://ngewqr.com).
 
 ## Editing the Selection
 
+The Selection is not on the current home page; this applies if it returns.
 Items live in `index.html` inside `.selection-list`. To add one, copy an
 existing `<li class="item">` block and edit the name, traits, and `data-cat`.
 `data-cat` is free-form ("tech", "hygiene", ...) — a filter chip is generated
