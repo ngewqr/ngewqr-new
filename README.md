@@ -19,7 +19,8 @@ at [ngewqr.com](https://ngewqr.com).
 | `fonts/inter-var-latin.woff2` | Used only by the earlier `style.css` |
 | `CNAME` | Custom domain for GitHub Pages (`ngewqr.com`) |
 | `.nojekyll` | Tells Pages to skip Jekyll processing |
-| `robots.txt` | Allows all crawlers |
+| `robots.txt` | Allows all crawlers and points to the sitemap |
+| `sitemap.xml` | Page list for Google Search Console; add a `<url>` for each new page |
 | `portal/`, `worker/` | Chartroom, the private market-analysis portal (Cloudflare, behind Access). **Not** deployed to GitHub Pages; see `portal/README.md` |
 | `.github/workflows/pages.yml` | Deploys only the public site files to Pages |
 
