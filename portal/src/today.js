@@ -11,6 +11,7 @@ import { loadTrades, summarizeTrades } from './journal/api.js';
 import { fetchQuotes, fetchNews } from './data.js';
 import { loadPortfolio, sectorOf } from './portfolio-data.js';
 import { valuePortfolio } from './analysis/portfolio.js';
+import { loadAuto, autoSummary } from './auto/panel.js';
 import { newsList } from './stock/panels.js';
 import { STOCKS } from './scan/universe.js';
 import { longDate, fullDate, daysUntil, zoneLabel } from './ui/time.js';
@@ -85,11 +86,12 @@ async function loadSetups() {
 async function loadJournal() {
   const el = $('#journal-card');
   try {
-    const trades = await loadTrades();
+    const [trades, auto] = await Promise.all([loadTrades(), loadAuto().catch(() => null)]);
     const s = await summarizeTrades(trades);
     el.innerHTML = `<h2>Paper trades</h2>${s.open
       ? `<p><b>${s.open}</b> open · unrealized <span class="${s.unrealized >= 0 ? 'pos' : 'neg'}">${s.unrealized >= 0 ? '+' : ''}${s.unrealized.toFixed(2)}R</span> · closed ${s.closed} (${s.closed ? `${(s.winRate * 100).toFixed(0)}% winners, average ${s.avgR >= 0 ? '+' : ''}${s.avgR.toFixed(2)}R` : 'none yet'})</p>`
       : `<p class="dim">No open paper trades. ${s.closed ? `${s.closed} closed so far.` : ''}</p>`}
+      ${auto ? autoSummary(auto) : ''}
       <p><a href="journal.html">Open the journal →</a></p>`;
   } catch (e) {
     el.innerHTML = `<h2>Paper trades</h2><p class="dim">${esc(e.message)}</p><p><a href="journal.html">Open the journal →</a></p>`;

@@ -3,12 +3,13 @@
 //   GET /chart?symbol=AAPL&range=1y&interval=1d
 //   GET /options?symbol=AAPL[&date=<unix>]
 //   GET /company?symbol=  /peers?symbols=  /quotes?symbols=  /news?symbol=  /macro
-//   GET/POST /journal, /trials, /portfolio   (stored in Supabase)
+//   GET/POST /journal, /trials, /portfolio, /auto   (stored in Supabase)
 // Every request must carry a valid Cloudflare Access JWT.
 
 import { normalizeChart, normalizeOptions, INTRADAY } from './normalize.js';
 import { handleJournal, handleTrials } from './journal.js';
 import { handlePortfolio } from './portfolio.js';
+import { handleAuto } from './auto.js';
 import { handleCompany, handlePeers, handleQuotes, handleNews } from './company.js';
 import { handleMacro } from './macro.js';
 import { UA, SYMBOL_RE, yahooJson } from './yahoo.js';
@@ -111,7 +112,7 @@ const ROUTES = {
   '/news': [handleNews, () => 600],
   '/macro': [handleMacro, () => 6 * 3600],
 };
-const STORED = { journal: handleJournal, trials: handleTrials, portfolio: handlePortfolio };
+const STORED = { journal: handleJournal, trials: handleTrials, portfolio: handlePortfolio, auto: handleAuto };
 
 export default {
   async fetch(request, env, ctx) {
@@ -119,7 +120,7 @@ export default {
       return new Response(null, { status: 204, headers: { ...corsHeaders(env, request), 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type' } });
     }
     const url = new URL(request.url);
-    const writable = /^\/(api\/)?(journal|trials|portfolio)$/.test(url.pathname);
+    const writable = /^\/(api\/)?(journal|trials|portfolio|auto)$/.test(url.pathname);
     if (request.method !== 'GET' && !(request.method === 'POST' && writable)) return json({ error: 'Method not allowed' }, 405, env, request);
 
     const auth = await verifyAccess(request, env);

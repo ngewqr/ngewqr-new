@@ -49,6 +49,19 @@ Theme and colorblind palette are per-viewer (localStorage).
 Clock times follow the time zone chosen under Display (`src/ui/time.js`, default
 New York). Daily bars are New York session dates and are never shifted.
 
+## Daily run (automatic paper trading)
+
+`src/analysis/paper.js` is the whole engine: pure, one session per call.
+`supabase/functions/auto-paper` runs it on weekdays after the US close
+(pg_cron, `supabase/migrations/auto_paper.sql`) and saves to private tables.
+Retries are safe: a session can only be saved once. There is no broker.
+
+- Rules: the latest Lab test per rule and ticker list decides. Default is
+  "passed all four gates"; the Journal page can also allow near-misses.
+- Limits: $10,000, 1% risk, 3 open, one per sector, -3% day stop, halt at -15%.
+- The deployed function replaces its relative imports with raw GitHub URLs
+  pinned to a commit. After changing the engine, redeploy with a new commit.
+
 ## Data routes (Worker)
 
 | Route | Source | Cached |
@@ -57,7 +70,7 @@ New York). Daily bars are New York session dates and are never shifted.
 | `/api/company`, `/api/peers` | Yahoo quoteSummary, fundamentals | 3 h, 12 h |
 | `/api/quotes`, `/api/news` | Yahoo | 1 min, 10 min |
 | `/api/macro` | FRED public CSV files | 6 h |
-| `/api/journal`, `/api/trials`, `/api/portfolio` | Supabase, never cached | – |
+| `/api/journal`, `/api/trials`, `/api/portfolio`, `/api/auto` | Supabase, never cached | – |
 
 Evidence labels come from `src/analysis/stats.js`: t-stat on non-overlapping
 samples against the all-bars baseline, with a strong-evidence bar of

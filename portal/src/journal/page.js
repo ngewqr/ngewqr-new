@@ -7,6 +7,8 @@ import { tstat, evidence } from '../analysis/stats.js';
 import { UNIVERSE } from '../scan/universe.js';
 import { loadTrades, openTrade, closeTrade, deleteTrade, latestPrices, rMultiple } from './api.js';
 import { riskWall } from './rules.js';
+import { mountAuto } from '../auto/panel.js';
+import { mountTips } from '../ui/bars.js';
 import { mountShell, mountFooter, store, esc } from '../ui/shell.js';
 
 const $ = (s) => document.querySelector(s);
@@ -180,6 +182,8 @@ function prefill() {
 (async () => {
   mountShell('journal');
   mountFooter();
+mountTips();
+mountAuto($('#auto'));
   restoreAccount();
   bind();
   prefill();

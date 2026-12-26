@@ -507,3 +507,4 @@ table td.actions { white-space: nowrap; } table td.actions button { padding: 2px
 @media (max-width: 600px) { .views a { padding: 3px 8px; } }
 table.words th:nth-child(-n+3), table.words td:nth-child(-n+3) { text-align: left; }
 .page-intro a { color: var(--accent); }
+#auto .tline { max-width: 640px; }
