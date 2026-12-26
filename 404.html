@@ -5,18 +5,81 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Not found — Qirui</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#f4f5f2">
+<meta name="theme-color" content="#2f3a35">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="/message.css">
+<link rel="preload" as="font" href="/fonts/hanken-grotesk-var-latin.woff2" type="font/woff2" crossorigin>
+<style>
+/* The home page's room. The logo has lost its dot: it rolled onto the ledge. */
+@font-face{
+  font-family:"Hanken Grotesk";font-style:normal;font-weight:100 900;font-display:swap;
+  src:url("/fonts/hanken-grotesk-var-latin.woff2") format("woff2");
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html{-webkit-text-size-adjust:100%;}
+body{
+  --pad:clamp(24px,4.45vw,80px);
+  --photo-h:max(100svh,56.25vw);  /* rendered height of the 16:9 photograph */
+  --disc:clamp(56px,5.6vw,80px);
+  position:relative;
+  min-height:100vh;min-height:100svh;
+  padding:clamp(24px,18vh,200px) var(--pad) 24px;
+  overflow:hidden;
+  background:#2f3a35;color:#f1f2ec;
+  font-family:"Hanken Grotesk",-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.photo{
+  position:absolute;inset:0;width:100%;height:100%;
+  object-fit:cover;object-position:60% 100%;
+}
+.disc,.dot{background:#dd4124;border-radius:50%;}
+.disc{width:var(--disc);height:var(--disc);}
+.dot{
+  /* same proportion to the disc as in favicon.svg */
+  position:absolute;width:calc(var(--disc)*0.32);height:calc(var(--disc)*0.32);
+  left:calc(var(--pad) + var(--disc)*2.4);
+  bottom:calc(var(--photo-h)*0.1565);
+  box-shadow:calc(var(--disc)*-0.05) calc(var(--disc)*0.03) calc(var(--disc)*0.08) rgba(16,22,19,0.55);
+}
+main{position:relative;}
+h1{
+  margin-top:clamp(24px,4vh,40px);
+  font-weight:400;font-size:clamp(2.25rem,4.4vw,4rem);
+  line-height:1.06;letter-spacing:-0.03em;text-wrap:balance;
+}
+a{
+  display:inline-flex;align-items:center;min-height:44px;margin-top:12px;
+  font-size:clamp(1.125rem,1.4vw,1.25rem);color:inherit;
+  text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:0.25em;
+  text-decoration-color:rgba(241,242,236,0.45);
+  transition:text-decoration-color 160ms cubic-bezier(0.22,1,0.36,1);
+}
+a:hover{text-decoration-color:currentColor;}
+a:focus-visible{outline:2px solid currentColor;outline-offset:4px;}
+
+/* Keep the sunlight clear of the text where the photograph is cropped harder */
+@media (max-width:1100px){.photo{object-position:38% 100%;}}
+@media (max-width:360px){.photo{object-position:20% 100%;}}
+@media (max-height:480px){body{padding-top:24px;}h1{margin-top:16px;font-size:2rem;}}
+
+@media (prefers-reduced-motion:reduce){a{transition:none;}}
+</style>
 </head>
 <body>
-<header><a class="home" href="/"><img src="/favicon.svg" alt="" width="22" height="22">ngewqr.com</a></header>
+
+<img class="photo" src="/img/hero-2560.jpg"
+     srcset="/img/hero-1440.jpg 1440w, /img/hero-2560.jpg 2560w"
+     sizes="max(100vw, 178vh)"
+     width="2560" height="1440" alt="">
+
 <main>
+  <div class="disc" aria-hidden="true"></div>
   <h1>This page isn’t here</h1>
-  <p>Whatever lived at this address has moved, or never existed.</p>
-  <a href="/">Go to the home page</a>
+  <a href="/">Back to the start</a>
 </main>
+<div class="dot" aria-hidden="true"></div>
+
 </body>
 </html>
