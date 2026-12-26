@@ -21,7 +21,7 @@ html{-webkit-text-size-adjust:100%;}
 body{
   --pad:clamp(24px,4.45vw,80px);
   --photo-h:max(100svh,56.25vw);  /* rendered height of the 16:9 photograph */
-  --disc:clamp(53px,5.32vw,76px);
+  --disc:clamp(34px,3.2vw,46px);
   --top:clamp(24px,18vh,200px);
   position:relative;
   min-height:100vh;min-height:100svh;
@@ -49,13 +49,13 @@ body{
 .shade{position:absolute;inset:0;background:#18201c;opacity:0;pointer-events:none;}
 main{position:relative;z-index:1;}  /* the dot falls behind the words */
 h1{
-  margin-top:clamp(24px,4vh,40px);
-  font-weight:400;font-size:clamp(2.25rem,4.4vw,4rem);
-  line-height:1.06;letter-spacing:-0.03em;text-wrap:balance;
+  margin-top:calc(var(--disc)*0.263 + clamp(14px,2.4vh,24px));  /* lines up with the home page */
+  font-weight:400;font-size:clamp(1.75rem,2.7vw,2.5rem);
+  line-height:1.2;letter-spacing:-0.02em;text-wrap:balance;
 }
 a{
   display:inline-flex;align-items:center;min-height:44px;margin-top:12px;
-  font-size:clamp(1.125rem,1.4vw,1.25rem);color:inherit;
+  font-size:1.0625rem;color:inherit;
   text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:0.25em;
   text-decoration-color:rgba(241,242,236,0.45);
   transition:text-decoration-color 160ms cubic-bezier(0.22,1,0.36,1);
@@ -66,7 +66,7 @@ a:focus-visible{outline:2px solid currentColor;outline-offset:4px;}
 /* Keep the sunlight clear of the text where the photograph is cropped harder */
 @media (max-width:1100px){.photo{object-position:38% 100%;}}
 @media (max-width:360px){.photo{object-position:20% 100%;}}
-@media (max-height:480px){body{--top:24px;}h1{margin-top:16px;font-size:2rem;}}
+@media (max-height:480px){body{--top:24px;}}
 
 /* Once, on load: the dot sits in the logo, drops, bounces and rolls to rest.
    Sideways and downward motion are separate so the fall looks like gravity. */
