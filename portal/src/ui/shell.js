@@ -13,6 +13,9 @@ const NAV = [
   ['journal', 'Journal', 'journal.html'],
 ];
 
+// The ngewqr.com logo, same shape as /favicon.svg there
+const LOGO = '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="25.752" cy="25.752" r="23.752"/><circle cx="52.927" cy="52.927" r="9.073"/></svg>';
+
 export const store = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch { /* unavailable */ } },
@@ -44,7 +47,7 @@ export function mountShell(active) {
   const el = document.querySelector('#shell');
   el.className = 'top';
   el.innerHTML = `
-    <a class="brand" href="./" aria-label="Chartroom home">Chartroom</a>
+    <a class="brand" href="./" aria-label="Chartroom home">${LOGO}Chartroom</a>
     <nav class="views" aria-label="Sections">${NAV.map(([id, label, href]) => `<a href="${href}"${id === active ? ' aria-current="page"' : ''}>${label}</a>`).join('')}</nav>
     <details class="menu prefs">
       <summary aria-label="Display settings">Display</summary>
@@ -86,5 +89,5 @@ export function mountShell(active) {
 /** Footer shared by all pages. */
 export function mountFooter() {
   const f = document.querySelector('#foot');
-  if (f) f.textContent = 'Personal analysis only. Prices and company data from Yahoo Finance, economic data from FRED; may be delayed or incomplete. Not investment advice. Labels describe what the data shows; they are not buy or sell instructions.';
+  if (f) f.innerHTML = `<a href="https://ngewqr.com/">${LOGO}ngewqr.com</a><br>Personal analysis only. Prices and company data from Yahoo Finance, economic data from FRED; may be delayed or incomplete. Not investment advice. Labels describe what the data shows; they are not buy or sell instructions.`;
 }

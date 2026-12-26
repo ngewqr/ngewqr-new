@@ -172,7 +172,7 @@ function drawEquity({ exam }) {
   const v = (n) => cs.getPropertyValue(`--${n}`).trim();
   chart = createChart(host, {
     autoSize: true,
-    layout: { background: { color: 'transparent' }, textColor: v('muted-text') },
+    layout: { background: { color: 'transparent' }, textColor: v('muted-text'), fontFamily: getComputedStyle(document.body).fontFamily },
     grid: { vertLines: { color: v('grid') }, horzLines: { color: v('grid') } },
     rightPriceScale: { borderColor: v('border') },
     timeScale: { borderColor: v('border') },
