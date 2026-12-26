@@ -19,7 +19,7 @@
 <link rel="preload" as="font" href="fonts/hanken-grotesk-var-latin.woff2" type="font/woff2" crossorigin>
 
 <style>
-/* One photograph, the logo, two lines. */
+/* One photograph, the logo, one line. */
 @font-face{
   font-family:"Hanken Grotesk";
   font-style:normal;
@@ -32,7 +32,7 @@ html{-webkit-text-size-adjust:100%;}
 body{
   position:relative;
   min-height:100vh;min-height:100svh;
-  --disc:clamp(53px,5.32vw,76px);
+  --disc:clamp(34px,3.2vw,46px);
   padding:clamp(24px,18vh,200px) clamp(24px,4.45vw,80px) 24px;
   overflow:hidden;
   background:#2f3a35;  /* shows until the photograph loads */
@@ -55,25 +55,23 @@ main{position:relative;}
   margin:calc(var(--disc)*-0.0421) 0 0 calc(var(--disc)*-0.0421);
 }
 h1{
-  margin-top:clamp(12px,2.5vh,28px);
+  margin-top:clamp(14px,2.4vh,24px);
   font-weight:400;
-  font-size:clamp(3.5rem,7vw,6.5rem);
-  line-height:1.04;letter-spacing:-0.03em;
+  font-size:clamp(1.75rem,2.7vw,2.5rem);
+  line-height:1.2;letter-spacing:-0.02em;
 }
-p{margin-top:16px;font-size:clamp(1.25rem,1.7vw,1.5rem);line-height:1.4;}
 
 /* Keep the sunlight clear of the text where the photograph is cropped harder */
 @media (max-width:1100px){.photo{object-position:38% 100%;}}
 @media (max-width:360px){.photo{object-position:20% 100%;}}
 
-@media (max-height:480px){body{padding-top:24px;}h1{margin-top:8px;}p{margin-top:8px;}}
+@media (max-height:480px){body{padding-top:24px;}}
 
 /* Motion runs once, then the page is still. */
 @media (prefers-reduced-motion:no-preference){
   .shade{animation:sun 2600ms 250ms cubic-bezier(0.45,0,0.25,1) both;}
-  h1,p{animation:rise 700ms cubic-bezier(0.22,1,0.36,1) both;}
+  h1{animation:rise 700ms cubic-bezier(0.22,1,0.36,1) both;}
   h1{animation-delay:350ms;}
-  p{animation-delay:450ms;}
   .logo{animation:fade 600ms 100ms ease-out both;}
   .logo .t{
     transform-box:fill-box;transform-origin:0 0;
@@ -101,8 +99,7 @@ p{margin-top:16px;font-size:clamp(1.25rem,1.7vw,1.5rem);line-height:1.4;}
     <circle class="t" cx="52.927" cy="52.927" r="9.073"/>
     <circle cx="25.752" cy="25.752" r="23.752"/>
   </svg>
-  <h1>Welcome</h1>
-  <p>Hello from Qirui</p>
+  <h1>Hello from Qirui</h1>
 </main>
 
 </body>
