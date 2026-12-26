@@ -45,6 +45,8 @@ body{
   width:100%;height:100%;
   object-fit:cover;object-position:60% 100%;
 }
+/* Shade over the photograph. On load it lifts, as if the sun came out. */
+.shade{position:absolute;inset:0;background:#18201c;opacity:0;pointer-events:none;}
 main{position:relative;}
 /* Sized so its disc matches the lone disc on 404.html, in the same place */
 .logo{
@@ -66,12 +68,23 @@ p{margin-top:16px;font-size:clamp(1.25rem,1.7vw,1.5rem);line-height:1.4;}
 
 @media (max-height:480px){body{padding-top:24px;}h1{margin-top:8px;}p{margin-top:8px;}}
 
+/* Motion runs once, then the page is still. */
 @media (prefers-reduced-motion:no-preference){
-  main > *{animation:rise 500ms cubic-bezier(0.22,1,0.36,1) both;}
-  main > h1{animation-delay:60ms;}
-  main > p{animation-delay:120ms;}
+  .shade{animation:sun 2600ms 250ms cubic-bezier(0.45,0,0.25,1) both;}
+  h1,p{animation:rise 700ms cubic-bezier(0.22,1,0.36,1) both;}
+  h1{animation-delay:350ms;}
+  p{animation-delay:450ms;}
+  .logo{animation:fade 600ms 100ms ease-out both;}
+  .logo .t{
+    transform-box:fill-box;transform-origin:0 0;
+    animation:settle 900ms 900ms cubic-bezier(0.22,1,0.36,1) both;
+  }
 }
+@keyframes sun{from{opacity:0.62;}to{opacity:0;}}
 @keyframes rise{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
+@keyframes fade{from{opacity:0;}to{opacity:1;}}
+/* The dot slides out from behind the disc */
+@keyframes settle{from{transform:translate(-20px,-20px);}to{transform:none;}}
 </style>
 </head>
 <body>
@@ -80,9 +93,14 @@ p{margin-top:16px;font-size:clamp(1.25rem,1.7vw,1.5rem);line-height:1.4;}
      srcset="img/hero-1440.jpg 1440w, img/hero-2560.jpg 2560w"
      sizes="max(100vw, 178vh)"
      width="2560" height="1440" alt="" fetchpriority="high">
+<div class="shade" aria-hidden="true"></div>
 
 <main>
-  <img class="logo" src="favicon.svg" width="102" height="102" alt="">
+  <!-- Same shape as favicon.svg, inline so the dot can move -->
+  <svg class="logo" viewBox="0 0 64 64" fill="#dd4124" aria-hidden="true">
+    <circle class="t" cx="54" cy="54" r="8"/>
+    <circle cx="27" cy="27" r="25"/>
+  </svg>
   <h1>Welcome</h1>
   <p>Hello from Qirui</p>
 </main>
