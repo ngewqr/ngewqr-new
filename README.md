@@ -1,6 +1,6 @@
 # ngewqr.com
 
-Personal site of Qirui — founder of ADspace, Johor Bahru.
+Personal site of Qirui.
 
 Single static page, no frameworks, no build step. Deployed with GitHub Pages
 at [ngewqr.com](https://ngewqr.com).
