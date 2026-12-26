@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="q">
-  <rect width="64" height="64" rx="12" fill="#1c1a17"/>
-  <g fill="none" stroke="#f2efe9" stroke-width="7" stroke-linecap="round">
-    <circle cx="32" cy="27.5" r="11.5"/>
-    <path d="M43.5 16V49"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Q">
+  <!-- A Q reduced to a disc and its tail. Colour: close to Pantone 17-1463 Tangerine Tango -->
+  <g fill="#dd4124">
+    <circle cx="27" cy="27" r="25"/>
+    <circle cx="54" cy="54" r="8"/>
   </g>
 </svg>
