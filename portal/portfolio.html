@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Portfolio · Chartroom</title>
+<meta name="ta-api-base" content="/api">
+<link rel="stylesheet" href="styles.css">
+<script type="module" src="src/portfolio.js"></script>
+</head>
+<body>
+<header id="shell"></header>
+<section class="page-intro">
+  <h1>Portfolio</h1>
+  <p>What you actually own, and what you are watching. Only your own login can see this list. Practice trades live in the <a href="journal.html">Journal</a>.</p>
+</section>
+<div id="pf-status" class="status" role="status" hidden></div>
+<section id="pf-summary"></section>
+<section class="card" id="pf-holdings"><h2>Holdings</h2><p class="dim">Loading…</p></section>
+<section class="card"><h2>Add or update a holding</h2>
+  <form id="pf-form" class="form-grid" autocomplete="off">
+    <label>Ticker <input id="pf-symbol" required maxlength="15" spellcheck="false"></label>
+    <label>Shares <input id="pf-shares" type="number" min="0" step="any" required></label>
+    <label>Average cost per share <input id="pf-cost" type="number" min="0" step="any" required></label>
+    <label>Note (optional) <input id="pf-note" maxlength="300"></label>
+    <label>&nbsp;<button type="submit" class="primary">Save holding</button></label>
+  </form>
+  <p class="dim" id="pf-msg" role="status">Saving a ticker you already hold replaces its shares and cost.</p>
+</section>
+<section class="card" id="pf-watch"><h2>Watchlist</h2><p class="dim">Loading…</p></section>
+<footer id="foot" class="foot"></footer>
+</body>
+</html>

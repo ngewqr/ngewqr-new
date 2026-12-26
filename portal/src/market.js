@@ -2,7 +2,7 @@
 import { fetchSeries } from './data.js';
 import { visibleStartIndex } from './timeframes.js';
 import { vixSummary } from './analysis/vix.js';
-import { formatTime, nyTick } from './chart.js';
+import { formatTime, zoneTick } from './chart.js';
 
 const $ = (s) => document.querySelector(s);
 const pct = (v, dp = 0) => `${v >= 0 ? '+' : ''}${(v * 100).toFixed(dp)}%`;
@@ -56,7 +56,7 @@ function render() {
       <span class="${s.change >= 0 ? 'neg' : 'pos'}">${s.change >= 0 ? '+' : ''}${s.change.toFixed(2)} (${pct(s.changePct, 1)})</span>
       <span class="mk-regime tone-${s.regime.tone}">${s.regime.label}</span>
       <span class="dim">as of ${formatTime(s.time)}</span>
-      <a class="mk-open" href="?t=%5EVIX&tf=6M">Open chart</a>
+      <a class="mk-open" href="stock.html?t=%5EVIX&tf=6M&tab=chart">Open chart</a>
       <button type="button" id="mk-hide" class="mk-hide" aria-label="Show or hide the VIX panel"></button>
     </div>
     <div class="mk-body">
@@ -83,7 +83,7 @@ export function drawChart() {
     layout: { background: { color: 'transparent' }, textColor: v('muted-text') },
     grid: { vertLines: { visible: false }, horzLines: { color: v('grid') } },
     rightPriceScale: { borderVisible: false },
-    timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false, tickMarkFormatter: nyTick },
+    timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false, tickMarkFormatter: zoneTick },
     localization: { timeFormatter: formatTime },
     handleScroll: false,
     handleScale: false,

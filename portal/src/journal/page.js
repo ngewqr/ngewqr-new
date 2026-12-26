@@ -7,6 +7,8 @@ import { tstat, evidence } from '../analysis/stats.js';
 import { UNIVERSE } from '../scan/universe.js';
 import { loadTrades, openTrade, closeTrade, deleteTrade, latestPrices, rMultiple } from './api.js';
 import { riskWall } from './rules.js';
+import { mountAuto } from '../auto/panel.js';
+import { mountTips } from '../ui/bars.js';
 import { mountShell, mountFooter, store, esc } from '../ui/shell.js';
 
 const $ = (s) => document.querySelector(s);
@@ -105,7 +107,7 @@ function drawOpen() {
       const pnl = last ? (t.side === 'long' ? last - t.entry : t.entry - last) * t.qty : null;
       const r = last ? rMultiple(t, last) : null;
       const hitStop = last && (t.side === 'long' ? last <= t.stop : last >= t.stop);
-      return `<tr><td><a href="chart.html?t=${encodeURIComponent(t.symbol)}&tf=6M"><b>${esc(t.symbol)}</b></a>${t.reason ? `<small>${esc(t.reason)}</small>` : ''}</td><td>${t.side}</td><td>${t.qty}</td><td>${Number(t.entry).toFixed(2)}</td><td>${Number(t.stop).toFixed(2)}${hitStop ? ' <span class="ev ev-weak">stop reached</span>' : ''}</td><td>${last ? last.toFixed(2) : '–'}</td><td class="${pnl >= 0 ? 'pos' : 'neg'}">${money(pnl)}</td><td class="${r >= 0 ? 'pos' : 'neg'}">${rTxt(r)}</td><td>${new Date(t.opened_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</td><td class="actions"><button type="button" data-close="${t.id}">Close</button> <button type="button" data-del="${t.id}" title="Delete this record">×</button></td></tr>`;
+      return `<tr><td><a href="stock.html?t=${encodeURIComponent(t.symbol)}&tf=6M"><b>${esc(t.symbol)}</b></a>${t.reason ? `<small>${esc(t.reason)}</small>` : ''}</td><td>${t.side}</td><td>${t.qty}</td><td>${Number(t.entry).toFixed(2)}</td><td>${Number(t.stop).toFixed(2)}${hitStop ? ' <span class="ev ev-weak">stop reached</span>' : ''}</td><td>${last ? last.toFixed(2) : '–'}</td><td class="${pnl >= 0 ? 'pos' : 'neg'}">${money(pnl)}</td><td class="${r >= 0 ? 'pos' : 'neg'}">${rTxt(r)}</td><td>${new Date(t.opened_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</td><td class="actions"><button type="button" data-close="${t.id}">Close</button> <button type="button" data-del="${t.id}" title="Delete this record">×</button></td></tr>`;
     }).join('')}</tbody></table></div>`;
 }
 
@@ -180,6 +182,8 @@ function prefill() {
 (async () => {
   mountShell('journal');
   mountFooter();
+mountTips();
+mountAuto($('#auto'));
   restoreAccount();
   bind();
   prefill();

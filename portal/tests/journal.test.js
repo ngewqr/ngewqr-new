@@ -1,11 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanTrade, cleanTrial } from '../../worker/src/journal.js';
+import { cleanTrade, cleanTrial, cleanHolding, handle } from '../../supabase/functions/auto-paper/store.js';
+import { verifyToken } from '../../worker/src/access.js';
 import { riskWall } from '../src/journal/rules.js';
 import { rMultiple } from '../src/journal/api.js';
 import { positionSize } from '../src/analysis/sizing.js';
 
-test('worker validates trades', () => {
+test('storage validates input', () => {
   assert.deepEqual(cleanTrade({ symbol: 'aapl', side: 'long', qty: '3', entry: '340', stop: '330', reason: 'x'.repeat(600) }).reason.length, 500);
   assert.throws(() => cleanTrade({ symbol: 'AAPL', side: 'long', qty: 3, entry: 340, stop: 345 }), /below the entry/);
   assert.throws(() => cleanTrade({ symbol: 'AAPL', side: 'short', qty: 3, entry: 340, stop: 330 }), /above the entry/);
@@ -14,6 +15,44 @@ test('worker validates trades', () => {
   assert.throws(() => cleanTrade({ symbol: 'AAPL', side: 'long', qty: 0, entry: 340, stop: 330 }), /qty/);
   assert.throws(() => cleanTrial({ strategy: 's', basket: 'b', params: { x: 'y'.repeat(9000) } }), /too large/);
   assert.equal(cleanTrial({ strategy: 's', basket: 'b', passed: 'yes' }).passed, false);
+});
+
+test('holdings are validated and tied to the login', async () => {
+  assert.deepEqual(cleanHolding({ symbol: 'aapl', shares: '2.5', avg_cost: 100 }), { symbol: 'AAPL', shares: 2.5, avg_cost: 100, note: null });
+  assert.throws(() => cleanHolding({ symbol: 'AAPL', shares: 0, avg_cost: 1 }));
+  const bad = (e) => e.status === 400;
+  const sql = () => assert.fail('must not reach the database');
+  await assert.rejects(handle(sql, 'portfolio', null, null), bad);
+  for (const [route, body] of [['nope', null], ['constructor', null], ['journal', {}], ['journal', { action: 'read' }], ['journal', { action: 'toString' }], ['auto', { action: 'set', mode: 'x' }]]) {
+    await assert.rejects(handle(sql, route, body, 'a@b.c'), bad);
+  }
+});
+
+test('login token check', async () => {
+  const pair = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
+  const jwk = { ...(await crypto.subtle.exportKey('jwk', pair.publicKey)), kid: 'k1' };
+  const enc = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const make = async (claims, header = {}) => {
+    const head = `${enc({ alg: 'RS256', kid: 'k1', ...header })}.${enc({ iss: 'https://team.test', aud: ['app'], email: 'a@b.c', exp: Date.now() / 1000 + 60, ...claims })}`;
+    return `${head}.${Buffer.from(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', pair.privateKey, new TextEncoder().encode(head))).toString('base64url')}`;
+  };
+  const real = globalThis.fetch;
+  globalThis.fetch = async () => Response.json({ keys: [jwk] });
+  try {
+    const check = (t) => verifyToken(t, 'team.test', 'app');
+    const good = await make({});
+    assert.equal(await check(good), 'a@b.c');
+    const [h, , s] = good.split('.');
+    await assert.rejects(check(`${h}.${enc({ iss: 'https://team.test', aud: ['app'], email: 'x@y.z', exp: 9e9 })}.${s}`), /signature/);
+    await assert.rejects(check(await make({ aud: ['other'] })), /claims/);
+    await assert.rejects(check(await make({ iss: 'https://evil.test' })), /claims/);
+    await assert.rejects(check(await make({ exp: 1 })), /expired/);
+    await assert.rejects(check(await make({ exp: undefined })), /expired/);
+    await assert.rejects(check(await make({}, { alg: 'none' })), /alg/);
+    await assert.rejects(check(await make({}, { kid: 'k2' })), /kid/);
+    await assert.rejects(check(null), /missing/);
+    await assert.rejects(verifyToken(good, undefined, undefined), /not configured/);
+  } finally { globalThis.fetch = real; }
 });
 
 test('R multiple', () => {

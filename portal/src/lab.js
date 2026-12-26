@@ -1,6 +1,7 @@
 // Lab: walk-forward exam of a strategy over a basket, with the four gates.
 import { fetchDaily, cleanSymbol } from './data.js';
 import { STRATEGIES, GRID, walkForward, gates, byStrategyId } from './analysis/backtest.js';
+import { UNIVERSE } from './scan/universe.js';
 import { MOODS } from './analysis/mood.js';
 import { strongBar } from './analysis/stats.js';
 import { loadTrials, logTrial } from './journal/api.js';
@@ -11,6 +12,7 @@ const BASKETS = {
   index: { name: 'Index ETFs (SPY, QQQ, IWM, DIA)', symbols: ['SPY', 'QQQ', 'IWM', 'DIA'] },
   mega: { name: 'Mega caps (AAPL, MSFT, NVDA, AMZN, GOOGL, META)', symbols: ['AAPL', 'MSFT', 'NVDA', 'AMZN', 'GOOGL', 'META'] },
   sectors: { name: 'Sector ETFs (9)', symbols: ['XLK', 'XLF', 'XLV', 'XLE', 'XLY', 'XLP', 'XLI', 'XLU', 'XLB'] },
+  universe: { name: `Scanner tickers (${UNIVERSE.length}, used by the daily run)`, symbols: UNIVERSE.map((u) => u.symbol) },
   custom: { name: 'Your own tickers…', symbols: [] },
 };
 const pct = (v, dp = 1) => (v === null || v === undefined ? '–' : `${v >= 0 ? '+' : ''}${(v * 100).toFixed(dp)}%`);
@@ -87,14 +89,28 @@ async function run() {
   const tick = () => { $('#lab-status').innerHTML = `<div class="progress"><i style="width:${(done / symbols.length) * 100}%"></i></div><span class="dim">Loading 10 years for ${done} / ${symbols.length} tickers…</span>`; };
   tick();
   try {
-    const data = await Promise.all(symbols.map((s) => fetchDaily(s).then((d) => { done++; tick(); return { symbol: s, bars: d.bars }; })));
+    const loaded = [];
+    const queue = [...symbols];
+    await Promise.all(Array.from({ length: 6 }, async () => {
+      while (queue.length) {
+        const s = queue.shift();
+        const d = await fetchDaily(s);
+        loaded.push({ symbol: s, bars: d.bars });
+        done++;
+        tick();
+      }
+    }));
+    // The test only uses dates every ticker has, so in the big list a recent
+    // listing would cut everyone's history short: leave those out.
+    const longest = Math.max(...loaded.map((d) => d.bars.length));
+    const data = loaded.filter((d) => basketId !== 'universe' || d.bars.length >= longest * 0.95).sort((a, b) => symbols.indexOf(a.symbol) - symbols.indexOf(b.symbol));
     $('#lab-status').innerHTML = '<span class="dim">Running the exam…</span>';
     await new Promise((r) => setTimeout(r, 20));
     const exam = walkForward(data, strategy, { costBps, moods });
     if (!exam.windows.length) throw new Error('Not enough shared history for a walk-forward test (needs about 3½ years).');
     const versions = versionsTried() + GRID.length;
     const g = gates(exam, { versions, costBps });
-    lastExam = { exam, g, strategy, symbols, moods, costBps };
+    lastExam = { exam, g, strategy, symbols: exam.symbols, moods, costBps };
     renderResult(lastExam);
     $('#lab-status').innerHTML = '';
     const basketLabel = basketId === 'custom' ? symbols.join(', ') : BASKETS[basketId].name.replace(/ \(.*\)$/, '');
@@ -103,8 +119,8 @@ async function run() {
         await logTrial({
           strategy: strategy.id,
           basket: basketLabel,
-          params: { symbols, moods, costBps, grid: GRID },
-          result: { trades: g.summary.trades, t: g.summary.t, bar: g.summary.bar, total: g.summary.total, bhTotal: g.summary.bhTotal, dd: g.summary.dd, bhDd: g.summary.bhDd, gates: g.gates.map((x) => x.pass), windows: exam.windows.length },
+          params: { symbols: exam.symbols, moods, costBps, grid: GRID },
+          result: { trades: g.summary.trades, t: g.summary.t, bar: g.summary.bar, total: g.summary.total, bhTotal: g.summary.bhTotal, dd: g.summary.dd, bhDd: g.summary.bhDd, gates: g.gates.map((x) => x.pass), windows: exam.windows.length, setting: exam.windows.at(-1).setting },
           passed: g.passed,
         });
       } catch (e) {
@@ -126,7 +142,7 @@ function renderResult({ exam, g, strategy, symbols, moods, costBps }) {
     <div class="card verdict ${g.passed ? 'pass' : 'fail'}">
       <h2>Result</h2>
       <p class="lead">${g.passed ? '<b>Passed all four gates.</b> Worth watching, not yet proven: paper-trade it next.' : `<b>Failed</b> ${failed.length} of 4 gates (${esc(failed.join('; '))}). Retired and logged; tweaking it until it passes would just fit the past.`}</p>
-      <p class="dim">${esc(strategy.name)} on ${esc(symbols.join(', '))} · moods: ${esc(moods.map((m) => MOODS[m].label).join(', '))} · costs ${costBps} bps per side · ${exam.windows.length} unseen 6-month windows, ${exam.dates[0]} to ${exam.dates.at(-1)}.</p>
+      <p class="dim">${esc(strategy.name)} on ${symbols.length > 20 ? `${symbols.length} tickers` : esc(symbols.join(', '))} · moods: ${esc(moods.map((m) => MOODS[m].label).join(', '))} · costs ${costBps} bps per side · ${exam.windows.length} unseen 6-month windows, ${exam.dates[0]} to ${exam.dates.at(-1)}.</p>
       <div class="gates">${g.gates.map((x) => `<div class="gate ${x.pass ? 'pass' : 'fail'}"><b>${x.pass ? '✓' : '✗'} ${esc(x.name)}</b><span>${esc(x.detail)}</span></div>`).join('')}</div>
       <div class="ocards">
         <div class="ocard"><small>Unseen trades</small><b>${S.trades}</b><span>${S.winRate === null ? '' : `${(S.winRate * 100).toFixed(0)}% winners`}</span></div>

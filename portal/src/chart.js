@@ -1,5 +1,5 @@
 // Chart rendering on TradingView Lightweight Charts v5 (global `LightweightCharts`).
-import { MARKET_TZ } from './timeframes.js';
+import { clock, dayMonth, stamp } from './ui/time.js';
 
 const LWC = () => globalThis.LightweightCharts;
 
@@ -8,15 +8,12 @@ const SUB_PANE_PX = 130;
 const MOOD_PANE_PX = 26;
 const MOOD_COLOR = { calm: 'bull', ranging: 'info', nervous: 'warn', freefall: 'bear' };
 
-const nyClock = new Intl.DateTimeFormat('en-US', { timeZone: MARKET_TZ, hour: '2-digit', minute: '2-digit', hour12: false });
-const nyDay = new Intl.DateTimeFormat('en-US', { timeZone: MARKET_TZ, month: 'short', day: 'numeric' });
 const utcDay = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', year: 'numeric', month: 'short', day: 'numeric' });
 
-/** Axis labels in New York time for intraday (unix) bars; default for dates. */
-export function nyTick(t, type) {
+/** Axis labels in the chosen time zone for intraday (unix) bars; default for dates. */
+export function zoneTick(t, type) {
   if (typeof t !== 'number') return null;
-  const d = new Date(t * 1000);
-  return type <= 2 ? nyDay.format(d) : nyClock.format(d);
+  return type <= 2 ? dayMonth(t) : clock(t);
 }
 
 export function timeKey(t) {
@@ -26,10 +23,7 @@ export function timeKey(t) {
 }
 
 export function formatTime(t) {
-  if (typeof t === 'number') {
-    const d = new Date(t * 1000);
-    return `${nyDay.format(d)} ${nyClock.format(d)} ET`;
-  }
+  if (typeof t === 'number') return stamp(t);
   const k = timeKey(t);
   return utcDay.format(new Date(`${k}T00:00:00Z`));
 }
@@ -89,7 +83,7 @@ export function renderChart(host, view, tooltipEl) {
       borderColor: colors.border,
       timeVisible: view.intraday,
       secondsVisible: false,
-      tickMarkFormatter: nyTick,
+      tickMarkFormatter: zoneTick,
     },
     localization: { timeFormatter: formatTime },
     crosshair: { mode: 0 },

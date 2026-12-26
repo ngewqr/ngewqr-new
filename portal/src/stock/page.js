@@ -1,20 +1,24 @@
-// Chart page: one ticker, a chosen view, the "read" beside it, details in tabs.
-import { TIMEFRAMES, TIMEFRAME_ORDER, BARS_PER_YEAR, visibleStartIndex } from './timeframes.js';
-import { fetchSeries, cleanSymbol, SYMBOL_NOTES } from './data.js';
-import { MODULES, INDICATORS, THEORIES, byId } from './indicators/index.js';
-import { supportResistance } from './analysis/levels.js';
-import { defaultSignals, divergenceSignals } from './analysis/signals.js';
-import { rsiValues } from './indicators/rsi.js';
-import { atrValues } from './indicators/atr.js';
-import { rebase, stats } from './compare.js';
-import { renderChart, formatTime } from './chart.js';
-import { initOptions, optionsSymbolChanged, setOptionsVisible } from './options.js';
-import { stanceSeries, currentStance } from './analysis/stance.js';
-import { indexEvidence, signalIndices } from './analysis/scorecard.js';
-import { moodSeries, MOODS } from './analysis/mood.js';
-import { strongBar } from './analysis/stats.js';
-import { positionSize, defaultStop } from './analysis/sizing.js';
-import { mountShell, mountFooter, store, esc } from './ui/shell.js';
+// Stock page: one ticker, six tabs. This file owns the ticker, the chart tab and
+// the position sizer; company tabs are rendered by panels.js.
+import { TIMEFRAMES, TIMEFRAME_ORDER, BARS_PER_YEAR, visibleStartIndex } from '../timeframes.js';
+import { fetchSeries, fetchCompany, fetchPeers, fetchNews, cleanSymbol, SYMBOL_NOTES } from '../data.js';
+import { overviewHtml, financialsHtml, eventsHtml } from './panels.js';
+import { peersFor } from '../analysis/company.js';
+import { mountTips } from '../ui/bars.js';
+import { MODULES, INDICATORS, THEORIES, byId } from '../indicators/index.js';
+import { supportResistance } from '../analysis/levels.js';
+import { defaultSignals, divergenceSignals } from '../analysis/signals.js';
+import { rsiValues } from '../indicators/rsi.js';
+import { atrValues } from '../indicators/atr.js';
+import { rebase, stats } from '../compare.js';
+import { renderChart, formatTime } from '../chart.js';
+import { initOptions, optionsSymbolChanged, setOptionsVisible } from '../options.js';
+import { stanceSeries, currentStance } from '../analysis/stance.js';
+import { indexEvidence, signalIndices } from '../analysis/scorecard.js';
+import { moodSeries, MOODS } from '../analysis/mood.js';
+import { strongBar } from '../analysis/stats.js';
+import { positionSize, defaultStop } from '../analysis/sizing.js';
+import { mountShell, mountFooter, store, esc } from '../ui/shell.js';
 
 const $ = (sel) => document.querySelector(sel);
 const SECTOR_ETFS = ['XLK', 'XLF', 'XLV', 'XLE', 'XLY', 'XLP', 'XLI', 'XLU', 'XLB', 'XLRE', 'XLC'];
@@ -31,7 +35,8 @@ const PRESETS = [
 const presetOf = (ind) => PRESETS.find((p) => p.ind.length === ind.length && p.ind.every((x) => ind.includes(x)))?.id || 'custom';
 
 // ── State (lives in the URL) ───────────────────────────────────────────────
-const state = { t: 'AAPL', tf: '1Y', cmp: [], ind: [...PRESETS[0].ind], lv: true, tab: 'signals', custom: false };
+const state = { t: 'AAPL', tf: '1Y', cmp: [], ind: [...PRESETS[0].ind], lv: true, tab: 'overview', sub: 'signals', custom: false, period: 'annual' };
+const TABS = ['overview', 'chart', 'financials', 'events', 'options', 'size'];
 
 function readUrl() {
   const p = new URLSearchParams(location.search);
@@ -40,12 +45,14 @@ function readUrl() {
   state.cmp = (p.get('cmp') || '').split(',').map(cleanSymbol).filter((s) => s && s !== state.t).slice(0, MAX_COMPARE);
   state.ind = p.has('ind') ? p.get('ind').split(',').filter((id) => byId(id)) : [...PRESETS[0].ind];
   state.lv = p.get('lv') !== '0';
+  state.tab = TABS.includes(p.get('tab')) ? p.get('tab') : 'overview';
   state.custom = presetOf(state.ind) === 'custom';
 }
 
 function writeUrl() {
   const p = new URLSearchParams();
   p.set('t', state.t);
+  p.set('tab', state.tab);
   p.set('tf', state.tf);
   if (state.cmp.length) p.set('cmp', state.cmp.join(','));
   p.set('ind', state.ind.join(','));
@@ -113,23 +120,82 @@ function buildControls() {
     if (sym) { state.cmp = state.cmp.filter((s) => s !== sym); update(); }
   });
 
-  document.querySelector('.tabs').addEventListener('click', (e) => {
+  $('#stock-tabs').addEventListener('click', (e) => {
     const tab = e.target.closest('[data-tab]')?.dataset.tab;
-    if (tab) showTab(tab);
+    if (tab && tab !== state.tab) { state.tab = tab; writeUrl(); showTab(); }
+  });
+  $('#chart-tabs').addEventListener('click', (e) => {
+    const sub = e.target.closest('[data-tab]')?.dataset.tab;
+    if (sub) { store.set('ta-chart-tab', sub); showSub(sub); }
+  });
+  $('#tab-overview').addEventListener('click', (e) => {
+    const tab = e.target.closest('[data-goto]')?.dataset.goto;
+    if (tab) { state.tab = tab; writeUrl(); showTab(); scrollTo({ top: 0 }); }
+  });
+  $('#tab-financials').addEventListener('click', (e) => {
+    const period = e.target.closest('[data-period]')?.dataset.period;
+    if (period) { state.period = period; drawCompany(); }
   });
   $('#tab-size').addEventListener('input', () => drawSize(false));
   $('#tab-size').addEventListener('change', () => drawSize(false));
 
-  window.addEventListener('ta-theme', draw);
-  window.addEventListener('popstate', () => { readUrl(); load(); });
+  window.addEventListener('ta-theme', () => { draw(); drawCompany(); });
+  window.addEventListener('popstate', () => { readUrl(); showTab(); load(); });
 }
 
-function showTab(tab) {
-  state.tab = tab;
-  store.set('ta-chart-tab', tab);
-  document.querySelectorAll('.tabs [data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
-  document.querySelectorAll('.tab-panel').forEach((p) => { p.hidden = p.dataset.panel !== tab; });
+function showTab() {
+  const { tab } = state;
+  document.querySelectorAll('#stock-tabs [data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
+  document.querySelectorAll('.stock-panel').forEach((p) => { p.hidden = p.dataset.panel !== tab; });
   setOptionsVisible(tab === 'options', state.t);
+  if (tab === 'chart') draw(); // the chart needs a visible container to size itself
+}
+
+function showSub(sub) {
+  state.sub = sub;
+  document.querySelectorAll('#chart-tabs [data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === sub)));
+  document.querySelectorAll('.tab-panel.sub').forEach((p) => { p.hidden = p.dataset.panel !== sub; });
+}
+
+// ── Company data (overview, financials, earnings & news) ───────────────────
+let co = { symbol: null, company: null, peers: null, news: null, errors: {} };
+
+async function loadCompany(symbol) {
+  if (co.symbol === symbol) return drawCompany();
+  const mine = { symbol, company: null, peers: null, news: null, errors: {} };
+  co = mine;
+  drawCompany();
+  const step = async (key, promise) => {
+    try { mine[key] = await promise; } catch (e) { mine.errors[key] = e.message; }
+    if (co === mine) drawCompany();
+  };
+  await Promise.all([
+    step('news', fetchNews(symbol)),
+    step('company', fetchCompany(symbol)).then(() => {
+      if (co === mine && mine.company?.type === 'EQUITY') return step('peers', fetchPeers(peersFor(symbol, mine.company.profile.sector)));
+      mine.peers = [];
+      return null;
+    }),
+  ]);
+  if (co === mine) document.body.dataset.company = symbol;
+}
+
+function drawCompany() {
+  const daily = model && model.symbol === co.symbol && model.dailyBars ? { bars: model.dailyBars, price: model.dailyBars.at(-1).close, stance: model.dailyStance, mood: model.mood } : null;
+  const ctx = { ...co, daily };
+  $('#tab-overview').innerHTML = overviewHtml(ctx);
+  $('#tab-financials').innerHTML = financialsHtml(ctx, state.period);
+  $('#tab-events').innerHTML = eventsHtml(ctx);
+  drawName();
+}
+
+function drawName() {
+  const name = co.symbol === state.t ? co.company?.name : null;
+  const d = model?.symbol === state.t ? model.dailyBars : null;
+  const last = d?.at(-1)?.close;
+  const chg = d?.length > 1 ? (last / d.at(-2).close - 1) * 100 : null;
+  $('#stock-name').innerHTML = `<b>${esc(name || state.t)}</b>${name ? ` <span class="dim">${esc(state.t)}</span>` : ''}${last ? ` <span class="px">${last.toFixed(2)}</span>` : ''}${chg === null ? '' : ` <span class="${chg >= 0 ? 'pos' : 'neg'}">${pctTxt(chg, 2)} on the day</span>`}${SYMBOL_NOTES[state.t] ? `<span class="note">${SYMBOL_NOTES[state.t]}</span>` : ''}`;
+  document.title = `${state.t} · Chartroom`;
 }
 
 function addCompare(list) {
@@ -174,6 +240,7 @@ async function load() {
   const token = ++loadToken;
   document.body.classList.add('loading');
   showStatus('');
+  loadCompany(state.t);
   const symbols = [state.t, ...state.cmp];
   const daily = TIMEFRAMES[state.tf].interval === '1d' ? null : fetchSeries(state.t, '1Y').catch(() => null);
   const results = await Promise.allSettled(symbols.map((s) => fetchSeries(s, state.tf)));
@@ -192,6 +259,7 @@ async function load() {
   if (token !== loadToken) return;
   model = compute(results[0].value, results.slice(1).map((r, i) => (r.status === 'fulfilled' ? r.value : { symbol: state.cmp[i], bars: null })), dailyBars);
   draw();
+  drawCompany();
   loadMtf(token);
   optionsSymbolChanged(state.t);
   if (new URLSearchParams(location.search).has('debug')) globalThis.__taModel = model; // test hook
@@ -279,7 +347,7 @@ function compute(primary, others, dailyBars) {
   };
 
   const dailyAtr = dailyBars?.length ? atrValues(dailyBars, 14).at(-1) : null;
-  return { primary, visible, all, layers, divergence, allSignals, levels, compare, intraday: t.intraday, stance, mood, moodBand, moodStats, card, stanceEv, trials, atr: dailyAtr, mtf: null };
+  return { symbol: state.t, dailyBars, dailyStance: dailyBars?.length ? currentStance(dailyBars) : null, primary, visible, all, layers, divergence, allSignals, levels, compare, intraday: t.intraday, stance, mood, moodBand, moodStats, card, stanceEv, trials, atr: dailyAtr, mtf: null };
 }
 
 // ── Stance across timeframes ───────────────────────────────────────────────
@@ -290,7 +358,7 @@ async function loadMtf(token) {
   const res = await Promise.allSettled(MTF.map(([, tf]) => fetchSeries(sym, tf)));
   if (token !== loadToken || !model) return;
   model.mtf = MTF.map(([label], i) => ({ label, stance: res[i].status === 'fulfilled' ? currentStance(res[i].value.bars) : null }));
-  drawRead();
+  if (state.tab === 'chart') drawRead();
 }
 
 // ── Draw ───────────────────────────────────────────────────────────────────
@@ -299,6 +367,8 @@ const pctTxt = (v, dp = 1) => (v === null || v === undefined ? '–' : `${v >= 0
 
 function draw() {
   if (!model) return;
+  drawSize(true);
+  if (state.tab !== 'chart') return;
   chartHandle?.destroy();
   const mode = model.compare && model.compare.series.length > 1 ? 'compare' : 'price';
   chartHandle = renderChart($('#chart'), {
@@ -316,7 +386,6 @@ function draw() {
   drawRead();
   drawSignals();
   drawStats();
-  drawSize(true);
   drawCompareTable(mode);
 }
 
@@ -444,10 +513,12 @@ function drawCompareTable(mode) {
 }
 
 // ── Boot ───────────────────────────────────────────────────────────────────
-mountShell('chart');
+mountShell('stock');
 mountFooter();
+mountTips();
 buildControls();
 initOptions();
 readUrl();
-showTab(store.get('ta-chart-tab') || 'signals');
+showTab();
+showSub(store.get('ta-chart-tab') === 'stats' ? 'stats' : 'signals');
 load();

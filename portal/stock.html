@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Stock · Chartroom</title>
+<meta name="ta-api-base" content="/api">
+<link rel="stylesheet" href="styles.css">
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.0.9/dist/lightweight-charts.standalone.production.js" integrity="sha384-6/iv/tWhS2LqjhNmDWcisQfhsuS0IqxtaOo1ZnA8dzgpK1sYsn8Al1icSvt0qirp" crossorigin="anonymous"></script>
+<script type="module" src="src/stock/page.js"></script>
+</head>
+<body>
+<header id="shell"></header>
+
+<section class="stock-head">
+  <form id="ticker-form" class="ticker" autocomplete="off">
+    <label for="ticker" class="vh">Ticker</label>
+    <input id="ticker" name="ticker" spellcheck="false" maxlength="15" placeholder="Ticker, e.g. AAPL or XAUUSD">
+    <button type="submit">Go</button>
+  </form>
+  <div id="stock-name" class="stock-name"></div>
+</section>
+<div id="status" class="status" role="status" hidden></div>
+<nav class="tabs" id="stock-tabs" role="tablist" aria-label="Stock sections">
+  <button type="button" role="tab" data-tab="overview">Overview</button>
+  <button type="button" role="tab" data-tab="chart">Chart</button>
+  <button type="button" role="tab" data-tab="financials">Financials</button>
+  <button type="button" role="tab" data-tab="events">Earnings &amp; news</button>
+  <button type="button" role="tab" data-tab="options">Options</button>
+  <button type="button" role="tab" data-tab="size">Position size</button>
+</nav>
+
+<div class="stock-panel" data-panel="overview" id="tab-overview"></div>
+<div class="stock-panel" data-panel="financials" id="tab-financials" hidden></div>
+<div class="stock-panel" data-panel="events" id="tab-events" hidden></div>
+<div class="stock-panel tab-panel" data-panel="options" hidden><div id="opt-body"></div></div>
+<div class="stock-panel tab-panel" data-panel="size" id="tab-size" hidden></div>
+
+<div class="stock-panel" data-panel="chart" hidden>
+<section class="toolbar" aria-label="Chart controls">
+  <nav id="tf-bar" class="seg" aria-label="Timeframe"></nav>
+  <div class="tool-group">
+    <span class="tool-label">View</span>
+    <nav id="preset-bar" class="seg" aria-label="Chart view"></nav>
+  </div>
+  <details id="cmp-menu" class="menu">
+    <summary>Compare<span id="cmp-count"></span></summary>
+    <div class="menu-body cmp-body">
+      <form id="cmp-form" class="cmp" autocomplete="off">
+        <label for="cmp-input" class="vh">Compare with</label>
+        <input id="cmp-input" spellcheck="false" placeholder="e.g. MSFT, NVDA">
+        <button type="submit">Add</button>
+      </form>
+      <div id="cmp-quick" class="cmp-quick"></div>
+      <div id="cmp-list" class="cmp-list"></div>
+    </div>
+  </details>
+</section>
+<section id="ind-bar" class="bar ind" aria-label="Indicators" hidden></section>
+
+<main class="layout">
+  <div class="main-col">
+    <div id="quote" class="quote"></div>
+    <div class="chart-wrap">
+      <div id="chart" class="chart"></div>
+      <div id="tooltip" class="tooltip" hidden></div>
+    </div>
+    <div id="cmp-table" class="cmp-table"></div>
+  </div>
+  <aside id="read" class="summary read" aria-label="The read"></aside>
+</main>
+
+<section class="tabs-wrap">
+  <nav class="tabs" id="chart-tabs" role="tablist" aria-label="Chart details">
+    <button type="button" role="tab" data-tab="signals">Signals</button>
+    <button type="button" role="tab" data-tab="stats">Stats</button>
+  </nav>
+  <div class="tab-panel sub" data-panel="signals" id="tab-signals"></div>
+  <div class="tab-panel sub" data-panel="stats" id="tab-stats"></div>
+</section>
+</div>
+
+<footer id="foot" class="foot"></footer>
+</body>
+</html>
