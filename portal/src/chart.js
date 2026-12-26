@@ -74,7 +74,7 @@ export function renderChart(host, view, tooltipEl) {
     layout: {
       background: { color: colors.surface },
       textColor: colors['muted-text'],
-      fontFamily: 'ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif',
+      fontFamily: getComputedStyle(document.body).fontFamily,
       panes: { separatorColor: colors.border, separatorHoverColor: colors.grid },
     },
     grid: { vertLines: { color: colors.grid }, horzLines: { color: colors.grid } },

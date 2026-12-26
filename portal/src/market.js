@@ -80,7 +80,7 @@ export function drawChart() {
   const line = up ? v('down') : v('up'); // VIX rising = stress, shown in the "down" colour
   chart = createChart(host, {
     autoSize: true,
-    layout: { background: { color: 'transparent' }, textColor: v('muted-text') },
+    layout: { background: { color: 'transparent' }, textColor: v('muted-text'), fontFamily: getComputedStyle(document.body).fontFamily },
     grid: { vertLines: { visible: false }, horzLines: { color: v('grid') } },
     rightPriceScale: { borderVisible: false },
     timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false, tickMarkFormatter: zoneTick },
