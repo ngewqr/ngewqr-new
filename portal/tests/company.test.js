@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeCompany, normalizeQuotes, normalizeNews } from '../../worker/src/company.js';
 import { parseCsv } from '../../worker/src/macro.js';
-import { cleanHolding, handlePortfolio } from '../../worker/src/portfolio.js';
 import { symbolsParam } from '../../worker/src/yahoo.js';
 import { peersFor, median, businessView, valuationView, eventsView, riskView, cagr, insiderSummary } from '../src/analysis/company.js';
 import { yoy, valueAt, thinRows, economyCards, rotation } from '../src/analysis/macro.js';
@@ -54,12 +53,6 @@ test('symbol lists are limited and checked', () => {
   for (const bad of ['', 'A;B', 'A,B,C']) assert.throws(() => symbolsParam(u(bad), 2), (e) => e.status === 400);
 });
 test('FRED csv drops gaps', () => assert.deepEqual(parseCsv('observation_date,X\n2026-01-01,1.5\n2026-02-01,.\n2026-03-01,\n2026-04-01,2\n'), [['2026-01-01', 1.5], ['2026-04-01', 2]]));
-
-test('holdings are validated and tied to the login', async () => {
-  assert.deepEqual(cleanHolding({ symbol: 'aapl', shares: '2.5', avg_cost: 100 }), { symbol: 'AAPL', shares: 2.5, avg_cost: 100, note: null });
-  assert.throws(() => cleanHolding({ symbol: 'AAPL', shares: 0, avg_cost: 1 }));
-  await assert.rejects(handlePortfolio({ method: 'GET' }, {}, null), (e) => e.status === 400);
-});
 
 test('peers come from the same sector and exclude the ticker', () => {
   const p = peersFor('AAPL', 'Technology');

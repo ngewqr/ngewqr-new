@@ -1,26 +1,20 @@
-// Daily paper-trading run (Supabase Edge Function, called by pg_cron).
-// No broker, no real money. It reads finished daily prices, applies the rules
-// that passed the Lab, and saves the result. Nothing is public: callers need
-// the random key kept in the database vault.
-//
-// Deployed copy: the relative imports are replaced by this repo's raw URLs
-// pinned to one commit, so the run uses exactly the tested code.
+// The only Supabase function: Chartroom's storage and the daily paper run.
+//   Portal request: the Worker passes on the Cloudflare Access login, which is
+//                   checked here again. No storage key exists outside Supabase.
+//   Daily run:      pg_cron calls with a random key kept in the database vault.
+// Deployed as one line that imports this file from GitHub at a fixed commit:
+//   import 'https://raw.githubusercontent.com/<repo>/<commit>/supabase/functions/auto-paper/index.ts';
+import postgres from 'npm:postgres@3.4.7';
+import { verifyToken } from '../../../worker/src/access.js';
+import { UA } from '../../../worker/src/yahoo.js';
+import { handle, loadRun, saveRun } from './store.js';
 import { step, freshState, activeRules, prepareTicker, lastFinishedSession } from '../../../portal/src/analysis/paper.js';
 import { moodSeries } from '../../../portal/src/analysis/mood.js';
 import { UNIVERSE } from '../../../portal/src/scan/universe.js';
 import { normalizeChart } from '../../../worker/src/normalize.js';
 
-const URL_ = Deno.env.get('SUPABASE_URL');
-const KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
+const sql = postgres(Deno.env.get('SUPABASE_DB_URL'), { max: 3, idle_timeout: 20, prepare: false });
 const SECTOR = new Map(UNIVERSE.map((u) => [u.symbol, u.sector]));
-
-async function rpc(fn, args = {}) {
-  const res = await fetch(`${URL_}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
-  const body = await res.text();
-  if (!res.ok) throw new Error(`${fn}: ${res.status} ${body.slice(0, 200)}`);
-  return body ? JSON.parse(body) : null;
-}
 
 async function bars(symbol) {
   for (let k = 0; ; k++) {
@@ -36,9 +30,9 @@ async function bars(symbol) {
 }
 
 async function run() {
-  const saved = await rpc('chartroom_auto_load');
+  const saved = await loadRun(sql);
   let state = saved.state || freshState();
-  const prev = state.lastDate;
+  const prev = state.lastDate ?? null;
   const spy = await bars('SPY');
   const upTo = lastFinishedSession(spy.map((b) => b.time), new Date());
   const all = spy.map((b) => b.time).filter((d) => d <= upTo && (!prev || d > prev));
@@ -70,18 +64,35 @@ async function run() {
     days.push(r.report);
     trades.push(...r.closed);
   }
-  await rpc('chartroom_auto_save', { p_prev: prev, p_state: state, p_days: days, p_trades: trades });
+  await saveRun(sql, prev, { state, days, trades });
   return { status: 'saved', dates, tickers: tickers.size, rules: rules.length, signals: days.at(-1).signals, orders: state.pending.length };
 }
+
+let config; // { run_key, team, aud }, read once per instance
+const loadConfig = async () => (config ??= Object.fromEntries((await sql`select replace(name, 'chartroom_', '') as k, decrypted_secret as v
+  from vault.decrypted_secrets where name in ('chartroom_run_key', 'chartroom_team', 'chartroom_aud')`).map((r) => [r.k, r.v])));
 
 Deno.serve(async (req) => {
   const send = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
   try {
-    const key = await rpc('chartroom_auto_key');
-    if (!key || req.headers.get('x-run-key') !== key) return send({ error: 'Not allowed' }, 403);
-    return send(await run());
+    const { run_key, team, aud } = await loadConfig();
+    const key = req.headers.get('x-run-key');
+    if (key) return run_key && key === run_key ? send(await run()) : send({ error: 'Not allowed' }, 403);
+
+    let user;
+    try { user = await verifyToken(req.headers.get('x-access-token'), team, aud); } catch (e) {
+      console.error(`login refused: ${e.message}`);
+      return send({ error: 'Not allowed' }, 403);
+    }
+    let body = null;
+    if (req.method === 'POST') {
+      body = await req.json().catch(() => null);
+      if (!body || typeof body !== 'object') return send({ error: 'invalid JSON' }, 400);
+    }
+    return send(await handle(sql, new URL(req.url).searchParams.get('route'), body, user));
   } catch (e) {
+    if (e.status) return send({ error: e.message }, e.status);
     console.error(String(e?.message || e));
-    return send({ error: 'Run failed' }, 500);
+    return send({ error: 'Storage error' }, 500);
   }
 });

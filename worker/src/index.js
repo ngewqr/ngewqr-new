@@ -7,11 +7,9 @@
 // Every request must carry a valid Cloudflare Access JWT.
 
 import { normalizeChart, normalizeOptions, INTRADAY } from './normalize.js';
-import { handleJournal, handleTrials } from './journal.js';
-import { handlePortfolio } from './portfolio.js';
-import { handleAuto } from './auto.js';
 import { handleCompany, handlePeers, handleQuotes, handleNews } from './company.js';
 import { handleMacro } from './macro.js';
+import { verifyToken } from './access.js';
 import { UA, SYMBOL_RE, yahooJson } from './yahoo.js';
 
 const RANGES = new Set(['1d', '5d', '1mo', '3mo', '6mo', '1y', '2y', '5y', '10y']);
@@ -33,48 +31,30 @@ function corsHeaders(env, request) {
 }
 
 // ── Cloudflare Access JWT verification ────────────────────────────────────
-let certCache = { keys: null, exp: 0 };
-
-const b64urlToBytes = (s) => {
-  const bin = atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4));
-  return Uint8Array.from(bin, (c) => c.charCodeAt(0));
-};
-const b64urlJson = (s) => JSON.parse(new TextDecoder().decode(b64urlToBytes(s)));
-
-async function accessKeys(teamDomain) {
-  if (certCache.keys && certCache.exp > Date.now()) return certCache.keys;
-  const res = await fetch(`https://${teamDomain}/cdn-cgi/access/certs`);
-  if (!res.ok) throw new Error('Cannot fetch Access certs');
-  const { keys } = await res.json();
-  certCache = { keys, exp: Date.now() + 3600_000 };
-  return keys;
-}
-
 async function verifyAccess(request, env) {
   const token = request.headers.get('Cf-Access-Jwt-Assertion');
   if (!token) return { ok: false, status: 403, error: 'Missing Access token' };
-  if (env.DEV_BYPASS_ACCESS === 'true') return { ok: true, email: 'dev' }; // local `wrangler dev` only, via .dev.vars
-  if (!env.ACCESS_TEAM_DOMAIN || !env.ACCESS_AUD) {
-    return { ok: false, status: 500, error: 'Access verification not configured' };
-  }
+  if (env.DEV_BYPASS_ACCESS === 'true') return { ok: true, token }; // local `wrangler dev` only, via .dev.vars
   try {
-    const [h, p, s] = token.split('.');
-    const header = b64urlJson(h);
-    const payload = b64urlJson(p);
-    if (header.alg !== 'RS256') throw new Error('alg');
-    const jwk = (await accessKeys(env.ACCESS_TEAM_DOMAIN)).find((k) => k.kid === header.kid);
-    if (!jwk) throw new Error('kid');
-    const key = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
-    const valid = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64urlToBytes(s), new TextEncoder().encode(`${h}.${p}`));
-    const now = Math.floor(Date.now() / 1000);
-    const aud = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
-    if (!valid || payload.exp <= now || !aud.includes(env.ACCESS_AUD) || payload.iss !== `https://${env.ACCESS_TEAM_DOMAIN}`) {
-      throw new Error('claims');
-    }
-    return { ok: true, email: typeof payload.email === 'string' ? payload.email : null };
-  } catch {
-    return { ok: false, status: 403, error: 'Invalid Access token' };
+    await verifyToken(token, env.ACCESS_TEAM_DOMAIN, env.ACCESS_AUD);
+    return { ok: true, token };
+  } catch (e) {
+    return e.message === 'not configured'
+      ? { ok: false, status: 500, error: 'Access verification not configured' }
+      : { ok: false, status: 403, error: 'Invalid Access token' };
   }
+}
+
+// Stored data: hand the request and its login to the Supabase function, which
+// checks the login again (supabase/functions/auto-paper). No key is kept here.
+async function storage(request, env, route, token) {
+  if (!env.SUPABASE_URL) return { status: 503, body: '{"error":"Storage is not configured"}' };
+  const res = await fetch(`${env.SUPABASE_URL}/functions/v1/auto-paper?route=${route}`, {
+    method: request.method,
+    headers: { 'Content-Type': 'application/json', 'x-access-token': token },
+    body: request.method === 'POST' ? await request.text() : undefined,
+  });
+  return { status: res.status, body: await res.text() };
 }
 
 // ── Handlers ──────────────────────────────────────────────────────────────
@@ -112,7 +92,6 @@ const ROUTES = {
   '/news': [handleNews, () => 600],
   '/macro': [handleMacro, () => 6 * 3600],
 };
-const STORED = { journal: handleJournal, trials: handleTrials, portfolio: handlePortfolio, auto: handleAuto };
 
 export default {
   async fetch(request, env, ctx) {
@@ -132,12 +111,8 @@ export default {
       if (request.method === 'POST' && origin && origin !== url.origin && origin !== env.ALLOWED_ORIGIN) {
         return json({ error: 'Cross-origin write refused' }, 403, env, request);
       }
-      try {
-        const out = await STORED[url.pathname.split('/').pop()](request, env, auth.email);
-        return json(out, 200, env, request, { 'Cache-Control': 'no-store' });
-      } catch (e) {
-        return json({ error: e.message || 'Error' }, e.status || 502, env, request);
-      }
+      const out = await storage(request, env, url.pathname.split('/').pop(), auth.token).catch(() => ({ status: 502, body: '{"error":"Storage unreachable"}' }));
+      return new Response(out.body, { status: out.status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...corsHeaders(env, request) } });
     }
 
     // Static portal files (assets binding). Matching files are normally served
