@@ -443,9 +443,9 @@ table.jr td.actions button { padding: 2px 8px; font-size: 12px; }
 
 /* Stock page, Markets, Portfolio */
 .views { flex-wrap: wrap; }
-.menu-body label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted-text); }
-.menu-body select { max-width: 260px; }
-.menu-body p { margin: 0; max-width: 260px; }
+.zone-line { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; justify-content: space-between; font-size: 12px; color: var(--muted-text); }
+.zone-line b { color: var(--text); }
+.zone-line select { max-width: 230px; font-size: 12px; padding: 2px 4px; }
 .stock-head { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; padding: 12px 0 8px; }
 .stock-head .ticker input { width: 210px; text-transform: none; }
 .stock-name b { font-size: 20px; }

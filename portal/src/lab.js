@@ -1,6 +1,7 @@
 // Lab: walk-forward exam of a strategy over a basket, with the four gates.
 import { fetchDaily, cleanSymbol } from './data.js';
 import { STRATEGIES, GRID, walkForward, gates, byStrategyId } from './analysis/backtest.js';
+import { stamp } from './ui/time.js';
 import { UNIVERSE } from './scan/universe.js';
 import { MOODS } from './analysis/mood.js';
 import { strongBar } from './analysis/stats.js';
@@ -45,7 +46,7 @@ function setup() {
   $('#lab-basket').addEventListener('change', onBasket);
   $('#lab-custom').addEventListener('change', () => store.set('ta-lab-custom', $('#lab-custom').value));
   $('#lab-run').addEventListener('click', run);
-  window.addEventListener('ta-theme', () => lastExam && drawEquity(lastExam));
+  window.addEventListener('ta-theme', () => { if (lastExam) drawEquity(lastExam); if (trialsOk) renderTrials(); });
   onStrategy();
   onBasket();
 }
@@ -70,7 +71,7 @@ function renderTrials() {
     <div class="scan-table-wrap"><table class="mini trials"><thead><tr><th>When</th><th>Strategy</th><th>Tickers</th><th>Unseen trades</th><th>t / bar</th><th>Return vs hold</th><th>Gates</th><th>Verdict</th></tr></thead><tbody>${
     trials.map((t) => {
       const r = t.result || {};
-      return `<tr><td>${esc(new Date(t.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }))}</td><td>${esc(byStrategyId(t.strategy)?.name || t.strategy)}</td><td>${esc(t.basket)}</td><td>${r.trades ?? '–'}</td><td>${r.t === null || r.t === undefined ? '–' : r.t.toFixed(2)} / ${r.bar?.toFixed(2) ?? '–'}</td><td>${pct(r.total, 0)} vs ${pct(r.bhTotal, 0)}</td><td>${esc((r.gates || []).map((g) => (g ? '✓' : '✗')).join(''))}</td><td>${t.passed ? '<span class="ev ev-strong">Passed</span>' : '<span class="ev">Failed</span>'}</td></tr>`;
+      return `<tr><td>${stamp(Date.parse(t.created_at) / 1000)}</td><td>${esc(byStrategyId(t.strategy)?.name || t.strategy)}</td><td>${esc(t.basket)}</td><td>${r.trades ?? '–'}</td><td>${r.t === null || r.t === undefined ? '–' : r.t.toFixed(2)} / ${r.bar?.toFixed(2) ?? '–'}</td><td>${pct(r.total, 0)} vs ${pct(r.bhTotal, 0)}</td><td>${esc((r.gates || []).map((g) => (g ? '✓' : '✗')).join(''))}</td><td>${t.passed ? '<span class="ev ev-strong">Passed</span>' : '<span class="ev">Failed</span>'}</td></tr>`;
     }).join('')}</tbody></table></div>`;
 }
 

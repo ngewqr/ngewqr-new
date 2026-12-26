@@ -6,8 +6,10 @@ import { UNIVERSE } from '../scan/universe.js';
 import { esc } from '../ui/shell.js';
 import { num, signed, toneOf } from '../ui/format.js';
 import { formatTime } from '../chart.js';
+import { clock, zoneLabel } from '../ui/time.js';
 import { trendLine } from '../ui/bars.js';
 
+const runTime = () => Math.floor(Date.now() / 86400_000) * 86400 + 21.5 * 3600; // 21:30 UTC, the first scheduled try
 const what = 'Daily run unavailable';
 export const loadAuto = () => call('/auto', undefined, what);
 export const setAuto = (change) => call('/auto', { action: 'set', ...change }, what);
@@ -40,7 +42,7 @@ function panel(a) {
   const total = d ? d.equity / LIMITS.start - 1 : 0;
   return `<div class="card-head"><h2>Daily run (automatic, paper only)</h2>
       <button type="button" data-auto="${a.enabled ? 'off' : 'on'}">${a.enabled ? 'Switch off' : 'Switch on'}</button></div>
-    <p>After each US close it checks the Scanner's ${UNIVERSE.length} tickers and trades a pretend $${num(LIMITS.start, 0)} account by fixed rules. It has no broker connection.${a.enabled ? '' : ' <b>It is switched off:</b> open trades still follow their stops, but nothing new opens.'}</p>
+    <p>After each US close, at about ${clock(runTime())} ${zoneLabel()}, it checks the Scanner's ${UNIVERSE.length} tickers and trades a pretend $${num(LIMITS.start, 0)} account by fixed rules. It has no broker connection.${a.enabled ? '' : ' <b>It is switched off:</b> open trades still follow their stops, but nothing new opens.'}</p>
     ${st?.halted ? `<p class="status">Halted after a ${Math.abs(LIMITS.maxDrawdown * 100)}% fall from the peak. <button type="button" data-auto="resume">Resume from here</button></p>` : ''}
     ${d ? `<div class="ocards">
       ${card('Paper account', `$${num(d.equity, 0)}`, `${signed(total)} since the start`, toneOf(total))}
@@ -70,5 +72,6 @@ export async function mountAuto(el) {
     b.disabled = true;
     try { await setAuto(CHANGE[b.dataset.auto]); await draw(); } catch (err) { b.disabled = false; el.insertAdjacentHTML('beforeend', `<p class="status">${esc(err.message)}</p>`); }
   });
+  window.addEventListener('ta-theme', draw);
   await draw();
 }
