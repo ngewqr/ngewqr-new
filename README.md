@@ -13,7 +13,7 @@ at [ngewqr.com](https://ngewqr.com).
 | `img/hero-1440.jpg`, `img/hero-2560.jpg` | Home page photograph at two sizes (AI-generated). To use your own, replace both at 16:9 with the left half dark and empty, since the name sits there |
 | `style.css`, `script.js` | From the earlier Selection version; the current pages do not load them |
 | `404.html` | Not-found page, served automatically by GitHub Pages |
-| `favicon.svg` | Monogram favicon |
+| `favicon.svg` | Favicon: a Q reduced to a disc and its tail |
 | `apple-touch-icon.png` | iOS home-screen icon |
 | `fonts/hanken-grotesk-var-latin.woff2` | Self-hosted Hanken Grotesk (variable, latin subset, SIL OFL) |
 | `fonts/inter-var-latin.woff2` | Used only by the earlier `style.css` |
