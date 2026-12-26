@@ -46,8 +46,8 @@ Theme and colorblind palette are per-viewer (localStorage).
 
 `chart.html` and `/?t=…` redirect to the Chart tab of `stock.html`.
 
-Clock times follow the time zone chosen under Display (`src/ui/time.js`, default
-New York). Daily bars are New York session dates and are never shifted.
+Every page names the time zone in use, under the menu (`src/ui/time.js`). It
+follows the device unless the reader picks one. Daily bars are New York session dates and are never shifted.
 
 ## Daily run (automatic paper trading)
 

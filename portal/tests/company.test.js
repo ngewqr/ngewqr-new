@@ -7,7 +7,7 @@ import { peersFor, median, businessView, valuationView, eventsView, riskView, ca
 import { yoy, valueAt, thinRows, economyCards, rotation } from '../src/analysis/macro.js';
 import { valuePortfolio, concentration } from '../src/analysis/portfolio.js';
 import { big, signed, share } from '../src/ui/format.js';
-import { setZone, stamp, clock, validZone, daysUntil, ago, DEFAULT_ZONE } from '../src/ui/time.js';
+import { setZone, stamp, clock, validZone, daysUntil, ago, DEFAULT_ZONE, usHours, zoneLabel, placeName, isAutoZone, deviceZone, zoneName, fullDate, newYorkTime } from '../src/ui/time.js';
 import { formatTime } from '../src/chart.js';
 
 const R = (raw) => ({ raw, fmt: String(raw) });
@@ -128,6 +128,16 @@ test('times follow the chosen zone; session dates never shift', () => {
   assert.ok(setZone('Asia/Singapore')); assert.equal(stamp(t), 'Dec 22 05:00 GMT+8'); assert.equal(formatTime('2026-12-21'), 'Dec 21, 2026');
   assert.equal(setZone('Mars/Base'), false); assert.equal(validZone('Mars/Base'), false);
   setZone('UTC'); assert.equal(clock(Date.UTC(2026, 0, 1, 0, 5) / 1000), '00:05');
+  // The same US session on each reader's clock, winter then summer.
+  const winter = Date.UTC(2026, 11, 28, 15) / 1000;
+  const summer = Date.UTC(2026, 6, 1, 15) / 1000;
+  for (const [z, w, s, label] of [['Asia/Kuala_Lumpur', '22:30–05:00', '21:30–04:00', 'GMT+8'], ['Asia/Bangkok', '21:30–04:00', '20:30–03:00', 'GMT+7'],
+    ['Asia/Tokyo', '23:30–06:00', '22:30–05:00', 'GMT+9'], ['Australia/Melbourne', '01:30–08:00', '23:30–06:00', 'GMT+11'], ['America/New_York', '09:30–16:00', '09:30–16:00', 'EST'], ['America/Los_Angeles', '06:30–13:00', '06:30–13:00', 'PST']]) {
+    assert.ok(setZone(z)); assert.equal(usHours(winter), w, z); assert.equal(usHours(summer), s, z); assert.equal(zoneLabel(winter), label);
+  }
+  assert.equal(newYorkTime(9, 30, Date.UTC(2026, 11, 29, 3) / 1000), Date.UTC(2026, 11, 28, 14, 30) / 1000); // still the 28th in New York
+  setZone('Asia/Kuala_Lumpur'); assert.equal(placeName(), 'Kuala Lumpur'); assert.equal(isAutoZone(), false); assert.equal(fullDate(t), 'Tue, Dec 22, 2026 (GMT+8)');
+  setZone('auto'); assert.equal(isAutoZone(), true); assert.equal(zoneName(), deviceZone());
   setZone(DEFAULT_ZONE);
   assert.equal(daysUntil(86400 * 3, 0), 3); assert.equal(ago(0, 7200), '2 h ago');
 });

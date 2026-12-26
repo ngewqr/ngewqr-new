@@ -9,6 +9,7 @@ import { loadTrades, openTrade, closeTrade, deleteTrade, latestPrices, rMultiple
 import { riskWall } from './rules.js';
 import { mountAuto } from '../auto/panel.js';
 import { mountTips } from '../ui/bars.js';
+import { dayMonth } from '../ui/time.js';
 import { mountShell, mountFooter, store, esc } from '../ui/shell.js';
 
 const $ = (s) => document.querySelector(s);
@@ -107,7 +108,7 @@ function drawOpen() {
       const pnl = last ? (t.side === 'long' ? last - t.entry : t.entry - last) * t.qty : null;
       const r = last ? rMultiple(t, last) : null;
       const hitStop = last && (t.side === 'long' ? last <= t.stop : last >= t.stop);
-      return `<tr><td><a href="stock.html?t=${encodeURIComponent(t.symbol)}&tf=6M"><b>${esc(t.symbol)}</b></a>${t.reason ? `<small>${esc(t.reason)}</small>` : ''}</td><td>${t.side}</td><td>${t.qty}</td><td>${Number(t.entry).toFixed(2)}</td><td>${Number(t.stop).toFixed(2)}${hitStop ? ' <span class="ev ev-weak">stop reached</span>' : ''}</td><td>${last ? last.toFixed(2) : '–'}</td><td class="${pnl >= 0 ? 'pos' : 'neg'}">${money(pnl)}</td><td class="${r >= 0 ? 'pos' : 'neg'}">${rTxt(r)}</td><td>${new Date(t.opened_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</td><td class="actions"><button type="button" data-close="${t.id}">Close</button> <button type="button" data-del="${t.id}" title="Delete this record">×</button></td></tr>`;
+      return `<tr><td><a href="stock.html?t=${encodeURIComponent(t.symbol)}&tf=6M"><b>${esc(t.symbol)}</b></a>${t.reason ? `<small>${esc(t.reason)}</small>` : ''}</td><td>${t.side}</td><td>${t.qty}</td><td>${Number(t.entry).toFixed(2)}</td><td>${Number(t.stop).toFixed(2)}${hitStop ? ' <span class="ev ev-weak">stop reached</span>' : ''}</td><td>${last ? last.toFixed(2) : '–'}</td><td class="${pnl >= 0 ? 'pos' : 'neg'}">${money(pnl)}</td><td class="${r >= 0 ? 'pos' : 'neg'}">${rTxt(r)}</td><td>${dayMonth(Date.parse(t.opened_at) / 1000)}</td><td class="actions"><button type="button" data-close="${t.id}">Close</button> <button type="button" data-del="${t.id}" title="Delete this record">×</button></td></tr>`;
     }).join('')}</tbody></table></div>`;
 }
 
@@ -126,7 +127,7 @@ function drawClosed() {
   $('#jr-closed').innerHTML = `<div class="scan-table-wrap"><table class="mini jr"><thead><tr><th>Ticker</th><th>Side</th><th>Shares</th><th>Entry</th><th>Stop</th><th>Exit</th><th>R</th><th>Opened → closed</th><th>Why / how it ended</th></tr></thead><tbody>${
     [...list].reverse().map((x) => {
       const r = rMultiple(x, x.exit);
-      const d = (s) => new Date(s).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      const d = (s) => dayMonth(Date.parse(s) / 1000);
       return `<tr><td><b>${esc(x.symbol)}</b></td><td>${x.side}</td><td>${x.qty}</td><td>${Number(x.entry).toFixed(2)}</td><td>${Number(x.stop).toFixed(2)}</td><td>${Number(x.exit).toFixed(2)}</td><td class="${r >= 0 ? 'pos' : 'neg'}">${rTxt(r)}</td><td>${d(x.opened_at)} → ${d(x.closed_at)}</td><td>${esc(x.reason || '')}${x.exit_reason ? `<small>${esc(x.exit_reason)}</small>` : ''}</td></tr>`;
     }).join('')}</tbody></table></div>`;
 }
@@ -151,6 +152,7 @@ function restoreAccount() {
 }
 
 function bind() {
+  window.addEventListener('ta-theme', () => { drawOpen(); drawClosed(); });
   $('#jr-form').addEventListener('submit', submit);
   $('#jr-fill').addEventListener('click', fill);
   $('#jr-form').addEventListener('input', drawWall);

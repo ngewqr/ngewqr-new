@@ -1,7 +1,7 @@
 // Shared page chrome: navigation, theme and palette. Every page calls mountShell().
 // Pages that draw charts listen for the 'ta-theme' event and redraw.
 
-import { COMMON_ZONES, allZones, deviceZone, zoneName, setZone, zoneLabel } from './time.js';
+import { COMMON_ZONES, allZones, deviceZone, zoneName, setZone, zoneLabel, isAutoZone, placeName, usHours, dayMonth, clock } from './time.js';
 
 const NAV = [
   ['today', 'Today', './'],
@@ -32,13 +32,11 @@ const isDark = () => (document.documentElement.dataset.theme
 export const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 function zoneOptions() {
-  const now = zoneName();
-  const device = deviceZone();
-  const common = COMMON_ZONES.some(([z]) => z === device) ? COMMON_ZONES : [[device, `This device (${device.replace(/_/g, ' ')})`], ...COMMON_ZONES];
-  const names = new Set(common.map(([z]) => z));
+  const now = isAutoZone() ? 'auto' : zoneName();
+  const names = new Set(['auto', ...COMMON_ZONES.map(([z]) => z)]);
   const others = [...new Set([...allZones(), now])].filter((z) => !names.has(z)).sort();
   const opt = (z, label) => `<option value="${esc(z)}"${z === now ? ' selected' : ''}>${esc(label)}</option>`;
-  return `<optgroup label="Common">${common.map(([z, l]) => opt(z, z === device && !l.startsWith('This device') ? `${l} (this device)` : l)).join('')}</optgroup><optgroup label="All time zones">${others.map((z) => opt(z, z.replace(/_/g, ' '))).join('')}</optgroup>`;
+  return `<optgroup label="Common">${opt('auto', `Automatic: this device (${placeName(deviceZone())})`)}${COMMON_ZONES.map(([z, l]) => opt(z, l)).join('')}</optgroup><optgroup label="All time zones">${others.map((z) => opt(z, z.replace(/_/g, ' '))).join('')}</optgroup>`;
 }
 
 export function mountShell(active) {
@@ -53,18 +51,21 @@ export function mountShell(active) {
       <div class="menu-body">
         <button type="button" data-pref="theme"></button>
         <button type="button" data-pref="palette"></button>
-        <label>Time zone<select id="tz-pick">${zoneOptions()}</select></label>
-        <p class="dim" id="tz-note"></p>
       </div>
-    </details>`;
+    </details>
+    <div class="zone-line"><span id="tz-note"></span> <label>Time zone <select id="tz-pick">${zoneOptions()}</select></label></div>`;
   const label = () => {
     el.querySelector('[data-pref="theme"]').textContent = isDark() ? 'Light theme' : 'Dark theme';
     el.querySelector('[data-pref="palette"]').textContent = document.documentElement.dataset.palette === 'cb'
       ? 'Standard colours' : 'Colour-blind safe colours';
   };
   label();
-  const tzNote = () => { el.querySelector('#tz-note').textContent = `Clock times show in ${zoneLabel()}. Daily prices keep their New York trading date.`; };
+  const tzNote = () => {
+    const now = Date.now() / 1000;
+    el.querySelector('#tz-note').innerHTML = `Times are in <b>${esc(placeName())} (${esc(zoneLabel())})</b>, now ${dayMonth(now)} ${clock(now)}. US market hours: ${usHours(now)}. Daily prices use the New York trading date.`;
+  };
   tzNote();
+  setInterval(tzNote, 20_000);
   el.querySelector('#tz-pick').addEventListener('change', (e) => {
     if (setZone(e.target.value)) { tzNote(); window.dispatchEvent(new Event('ta-theme')); }
   });

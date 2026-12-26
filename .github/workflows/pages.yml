@@ -30,8 +30,9 @@ jobs:
       - name: Assemble public site
         run: |
           mkdir _site
-          cp index.html 404.html style.css script.js favicon.svg apple-touch-icon.png robots.txt sitemap.xml af79db38e6c6f7ff1a8af69ef66cad12.txt CNAME .nojekyll _site/
+          cp index.html 404.html denied.html message.css style.css script.js favicon.svg apple-touch-icon.png robots.txt sitemap.xml af79db38e6c6f7ff1a8af69ef66cad12.txt CNAME .nojekyll _site/
           cp -r img fonts _site/
+          cp portal/favicon.ico _site/  # one icon file for both sites
           test ! -e _site/portal && test ! -e _site/worker
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
