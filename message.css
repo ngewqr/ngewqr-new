@@ -16,7 +16,7 @@ a{
   text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:0.2em;
 }
 a:focus-visible{outline:2px solid currentColor;outline-offset:4px;}
-.home{font-size:1rem;text-decoration:none;}
+.home{gap:10px;font-size:1rem;text-decoration:none;}
 main{padding-top:clamp(48px,17vh,176px);}
 h1{font-weight:400;font-size:clamp(2.25rem,5vw,4rem);line-height:1.06;letter-spacing:-0.03em;color:#1d2320;}
 p{margin:24px 0 16px;max-width:30em;}
