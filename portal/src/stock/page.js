@@ -513,7 +513,7 @@ function drawCompareTable(mode) {
 }
 
 // ── Boot ───────────────────────────────────────────────────────────────────
-mountShell('stock');
+mountShell();
 mountFooter();
 mountTips();
 buildControls();

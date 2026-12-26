@@ -1,6 +1,6 @@
 /* Same typeface as ngewqr.com */
 @font-face {
-  font-family: "Hanken Grotesk"; font-style: normal; font-weight: 100 900; font-display: swap;
+  font-family: "Hanken Grotesk"; font-style: normal; font-weight: 100 900; font-display: optional;
   src: url("fonts/hanken-grotesk-var-latin.woff2") format("woff2");
 }
 :root {
@@ -335,7 +335,7 @@ table.scan td.tk { white-space: nowrap; }
 table.scan tr.tier-head th { text-align: left; }
 
 /* ── Restructure: shell, toolbar, tabs, cards ───────────────────────────── */
-/* Header: the wall and window light from ngewqr.com, in both themes */
+/* Header: drawn by src/ui/header.js. The wall and window light from ngewqr.com, in both themes */
 .top { position: relative; z-index: 30; display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; padding: 18px 0 12px; margin-bottom: 8px; color: #f1f2ec; }
 .top::before { content: ""; position: absolute; z-index: -1; inset: 0 auto 0 calc(50% - 50vw); width: 100vw; background: linear-gradient(90deg, rgba(24, 32, 28, 0.62) 45%, rgba(24, 32, 28, 0.2)), #2f3a35 url("img/header.jpg") 50% 50% / cover; }
 .top :focus-visible { outline: 2px solid #f1f2ec; outline-offset: 2px; }
@@ -480,7 +480,7 @@ table.jr td.actions button { padding: 2px 8px; font-size: 12px; }
 .views { flex-wrap: wrap; }
 .zone-line { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; justify-content: space-between; font-size: 13px; color: #d5dad2; }
 .zone-line b { color: #fff; }
-.zone-line select { max-width: 230px; font-size: 12px; padding: 2px 4px; }
+.zone-line select { width: 230px; font-size: 12px; padding: 2px 4px; }
 .stock-head { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; padding: 12px 0 8px; }
 .stock-head .ticker input { width: 210px; text-transform: none; }
 .stock-name b { font-size: 20px; }

@@ -72,7 +72,7 @@ async function known(raw) {
   return s;
 }
 
-mountShell('portfolio');
+mountShell();
 mountFooter();
 $('#pf-form').addEventListener('submit', (e) => {
   e.preventDefault();

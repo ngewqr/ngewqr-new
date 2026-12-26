@@ -66,7 +66,7 @@ async function drawEconomy() {
   }
 }
 
-mountShell('markets');
+mountShell();
 mountFooter();
 mountTips();
 window.addEventListener('ta-theme', drawAssets);

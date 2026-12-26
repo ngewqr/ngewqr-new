@@ -4,3 +4,9 @@
   Referrer-Policy: same-origin
   X-Frame-Options: DENY
   Content-Security-Policy: default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'
+
+# These never change under the same name, so browsers keep them between reloads
+/fonts/*
+  Cache-Control: private, max-age=31536000, immutable
+/img/*
+  Cache-Control: private, max-age=31536000, immutable

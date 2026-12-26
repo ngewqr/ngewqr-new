@@ -141,7 +141,7 @@ function renderBrief() {
   $('#brief').innerHTML = `<h2>The brief</h2>${lines.join('') || '<p class="dim">Reading the market…</p>'}<p class="dim small">Describes conditions; not a recommendation.</p>`;
 }
 
-mountShell('today');
+mountShell();
 mountFooter();
 const drawDate = () => { const now = Date.now() / 1000; $('#today-date').textContent = `${longDate(now)} (${zoneLabel(now)})`; };
 drawDate();
