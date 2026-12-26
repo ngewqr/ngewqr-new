@@ -30,7 +30,7 @@ jobs:
       - name: Assemble public site
         run: |
           mkdir _site
-          cp index.html 404.html style.css script.js favicon.svg apple-touch-icon.png robots.txt CNAME .nojekyll _site/
+          cp index.html 404.html style.css script.js favicon.svg apple-touch-icon.png robots.txt sitemap.xml af79db38e6c6f7ff1a8af69ef66cad12.txt CNAME .nojekyll _site/
           cp -r img fonts _site/
           test ! -e _site/portal && test ! -e _site/worker
       - uses: actions/configure-pages@v5
@@ -47,3 +47,11 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+      # Tells Bing and other IndexNow engines the page changed. The key is
+      # public by design (served at /af79db38e6c6f7ff1a8af69ef66cad12.txt).
+      # A failed ping never fails the deploy.
+      - name: Notify IndexNow
+        run: |
+          curl -sS -m 20 -o /dev/null -w 'IndexNow: %{http_code}\n' \
+            'https://api.indexnow.org/indexnow?url=https://ngewqr.com/&key=af79db38e6c6f7ff1a8af69ef66cad12' \
+            || echo '::notice::IndexNow ping failed; deploy is unaffected.'
